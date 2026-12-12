@@ -1,0 +1,6 @@
+base: ../base.yaml
+name: B
+# B1 + SiLU.
+model:
+  stem: deep
+  act: silu

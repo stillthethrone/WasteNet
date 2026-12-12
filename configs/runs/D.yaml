@@ -1,0 +1,7 @@
+base: ../base.yaml
+name: D
+# B + CBAM trong mỗi block.
+model:
+  stem: deep
+  act: silu
+  attn: cbam

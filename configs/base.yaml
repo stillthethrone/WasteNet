@@ -1,0 +1,62 @@
+# Cấu hình chung cho mọi lần chạy. Mỗi file trong configs/runs/ kế thừa file này qua `base:`.
+# Ghi đè khi chạy: python tools/train.py --config configs/runs/A.yaml --set optim.lr=0.003
+name: base
+
+paths:
+  data_root: data/raw/waste30-clean   # trên Kaggle: /kaggle/input/<tên dataset>
+  split_csv: data/splits/split.csv
+  out_dir: outputs
+
+data:
+  # MD5 của data/splits/split.csv. Train và đánh giá từ chối chạy nếu file chia dữ liệu khác,
+  # để mọi lần chạy dùng đúng một cách chia.
+  split_md5: e6929ebdc5e259e9f62e1c4a550d1c2c
+  use_extras: true        # thêm ảnh train-only (external, stylized, worn, restored) vào tập train
+  image_size: 224
+  short_side: 256
+  cache: false            # true: nạp sẵn ảnh vào RAM (~2 GB cho tập train)
+  num_workers: 4
+
+augment:
+  rrc_scale: [0.25, 1.0]
+  hflip: true
+  color_jitter: [0.2, 0.2, 0.2, 0.0]   # brightness, contrast, saturation, hue
+  trivial_augment: true
+  random_erasing: 0.25
+  mixup_cutmix: false
+
+model:
+  arch: wastenet          # wastenet | torchvision_resnet18
+  num_classes: 30
+  stem: resnet            # resnet (conv 7x7) | deep (3 conv 3x3)
+  act: relu               # relu | silu
+  attn: none              # none | se | cbam
+  skip: true
+  dropout: 0.0
+
+optim:
+  name: adamw
+  lr: 1.0e-3              # chỉnh trên lần chạy A (xem README), rồi giữ nguyên cho P, B1, B, C, D
+  weight_decay: 0.05
+  betas: [0.9, 0.999]
+  head_lr: null
+
+schedule:
+  epochs: 100
+  warmup_epochs: 5
+  min_lr_ratio: 0.01
+
+train:
+  seed: 0
+  device: auto            # auto | cuda | mps | cpu
+  batch_size: 64
+  label_smoothing: 0.1
+  amp: true               # chỉ có tác dụng trên CUDA
+  channels_last: true     # chỉ có tác dụng trên CUDA
+  grad_clip: null
+  freeze_backbone_epochs: 0
+  deterministic: false
+  early_stop_patience: null
+
+eval:
+  batch_size: 128

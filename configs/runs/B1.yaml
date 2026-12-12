@@ -1,0 +1,5 @@
+base: ../base.yaml
+name: B1
+# A + stem 3 conv 3x3 (ResNet-C, Bag of Tricks).
+model:
+  stem: deep

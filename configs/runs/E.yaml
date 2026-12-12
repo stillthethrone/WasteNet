@@ -1,0 +1,15 @@
+base: ../base.yaml
+name: E
+# Tham chiếu: ResNet-18 pretrained ImageNet, fine-tune. Không dùng để so sánh trực tiếp với các model
+# train từ đầu, chỉ để biết mức trần khi có pretrained.
+model:
+  arch: torchvision_resnet18
+  pretrained: true
+optim:
+  lr: 1.0e-4
+  head_lr: 1.0e-3
+schedule:
+  epochs: 30
+  warmup_epochs: 1
+train:
+  freeze_backbone_epochs: 3   # vài epoch đầu chỉ train lớp cuối

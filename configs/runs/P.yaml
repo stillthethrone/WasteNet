@@ -1,0 +1,5 @@
+base: ../base.yaml
+name: P
+# CNN thuần 18 lớp, không nối tắt: cho thấy vai trò của residual connection.
+model:
+  skip: false

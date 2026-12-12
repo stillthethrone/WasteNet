@@ -1,0 +1,3 @@
+base: ../base.yaml
+name: A
+# Baseline: ResNet-18 chuẩn, khởi tạo ngẫu nhiên.

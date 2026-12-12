@@ -1,0 +1,12 @@
+base: ../base.yaml
+name: smoke
+# Chạy thử vài bước để kiểm tra cả quy trình (dùng kèm --max-steps).
+data:
+  num_workers: 0
+schedule:
+  epochs: 2
+  warmup_epochs: 0
+train:
+  batch_size: 16
+eval:
+  batch_size: 64

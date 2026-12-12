@@ -1,0 +1,7 @@
+base: ../base.yaml
+name: C
+# B + Squeeze-and-Excitation trong mỗi block.
+model:
+  stem: deep
+  act: silu
+  attn: se
