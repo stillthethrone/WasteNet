@@ -1,0 +1,214 @@
+{
+  "images": 10448,
+  "errors": 0,
+  "warnings": 4,
+  "manifest_md5": "46d5bd5439ab579a5ec8af4735aa52d9",
+  "formats": [
+    [
+      "PNG",
+      10448
+    ]
+  ],
+  "modes": [
+    [
+      "RGB",
+      10448
+    ]
+  ],
+  "sizes": [
+    [
+      [
+        256,
+        256
+      ],
+      10448
+    ]
+  ],
+  "relabel_pairs": [
+    [
+      [
+        "aluminum_food_cans",
+        "aluminum_soda_cans"
+      ],
+      25
+    ],
+    [
+      [
+        "plastic_soda_bottles",
+        "glass_beverage_bottles"
+      ],
+      7
+    ],
+    [
+      [
+        "plastic_cup_lids",
+        "paper_cups"
+      ],
+      5
+    ],
+    [
+      [
+        "plastic_soda_bottles",
+        "plastic_water_bottles"
+      ],
+      4
+    ],
+    [
+      [
+        "styrofoam_cups",
+        "plastic_cup_lids"
+      ],
+      3
+    ],
+    [
+      [
+        "magazines",
+        "newspaper"
+      ],
+      2
+    ],
+    [
+      [
+        "paper_cups",
+        "plastic_cup_lids"
+      ],
+      2
+    ],
+    [
+      [
+        "paper_cups",
+        "styrofoam_cups"
+      ],
+      2
+    ],
+    [
+      [
+        "plastic_food_containers",
+        "styrofoam_food_containers"
+      ],
+      2
+    ],
+    [
+      [
+        "styrofoam_food_containers",
+        "plastic_food_containers"
+      ],
+      2
+    ],
+    [
+      [
+        "aerosol_cans",
+        "aluminum_soda_cans"
+      ],
+      1
+    ],
+    [
+      [
+        "glass_cosmetic_containers",
+        "plastic_food_containers"
+      ],
+      1
+    ],
+    [
+      [
+        "glass_food_jars",
+        "plastic_food_containers"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_cup_lids",
+        "plastic_food_containers"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_cup_lids",
+        "styrofoam_cups"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_food_containers",
+        "glass_food_jars"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_shopping_bags",
+        "plastic_trash_bags"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_soda_bottles",
+        "aluminum_soda_cans"
+      ],
+      1
+    ],
+    [
+      [
+        "plastic_trash_bags",
+        "plastic_shopping_bags"
+      ],
+      1
+    ],
+    [
+      [
+        "styrofoam_cups",
+        "paper_cups"
+      ],
+      1
+    ],
+    [
+      [
+        "styrofoam_cups",
+        "styrofoam_food_containers"
+      ],
+      1
+    ],
+    [
+      [
+        "styrofoam_food_containers",
+        "paper_cups"
+      ],
+      1
+    ],
+    [
+      [
+        "styrofoam_food_containers",
+        "disposable_plastic_cutlery"
+      ],
+      1
+    ]
+  ],
+  "dup_rule": "cùng ảnh gốc: (cos >= 0.8, NCC >= 0.92 và NCC - nền >= 0.08) hoặc (cos >= 0.85 và NCC >= 0.97); rất giống nhau: (cos >= 0.92 và cos - nền >= 0.06) hoặc cos >= 0.97. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang",
+  "dup_clusters": {
+    "cặp nối": 755,
+    "  - nối nhờ khớp điểm ảnh (NCC)": 588,
+    "    trong đó CNN một mình sẽ bỏ sót": 380,
+    "  - chỉ nhờ CNN (rất giống về nội dung)": 167,
+    "ảnh nằm trong cụm trùng": 1049,
+    "số cụm (>= 2 ảnh)": 426,
+    "ảnh không độc lập (= ảnh trong cụm - số cụm)": 623,
+    "cụm lớn nhất": 17,
+    "cụm >= 10 ảnh": 5,
+    "cụm có cả default và real_world": 166,
+    "cụm nối ảnh core với ảnh train-only": 34,
+    "cụm chứa nhiều nhãn": 23
+  },
+  "linear_probe_oof_acc": {
+    "all": 0.8258,
+    "default": 0.8481,
+    "external": 0.7807,
+    "real_world": 0.8198,
+    "restored": 0.9062,
+    "stylized": 0.7843,
+    "worn": 1.0
+  }
+}

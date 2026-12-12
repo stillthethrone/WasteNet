@@ -1,0 +1,30 @@
+level,check,message,count
+WARN,group_id_singleton,"group_id của dataset là duy nhất cho từng ảnh, nên không gom được ảnh gần trùng nào; chia dữ liệu phải dùng cụm trùng của dup_links.csv",10448.0
+WARN,near_duplicates,"755 cặp trùng/gần trùng (1049 ảnh, 426 cụm) mà group_id không gom; 166 cụm vắt qua default và real_world",1049.0
+WARN,extra_leak,34 cụm nối ảnh train-only với ảnh core (ảnh train-only phải bỏ nếu ảnh core cùng cụm vào val/test),34.0
+WARN,label_conflict,21 cặp khớp điểm ảnh (cùng một ảnh gốc) nhưng khác nhãn,21.0
+INFO,columns,Cột không có trong README: ['root'] (giá trị: root=['package']),
+INFO,relabel,67 ảnh có nhãn khác thư mục gốc (đã đổi nhãn),67.0
+INFO,group_size,10448 nhóm; kích thước: 1 ảnh: 10448 nhóm,
+INFO,group_domain,0 nhóm trải trên nhiều miền,
+INFO,group_mix,0 nhóm có cả ảnh core lẫn ảnh train-only (nếu nhóm rơi vào val/test thì ảnh train-only của nhóm phải bỏ),
+INFO,alpha,"0 ảnh có kênh trong suốt, 0 ảnh có >1% điểm ảnh trong suốt (loader ghép lên nền trắng)",0.0
+INFO,flat,"9 ảnh gần như trơn (độ lệch chuẩn mức xám < 8), xem `sheets/flat.png`",9.0
+INFO,label_probe,"25 ảnh có nhãn đáng ngờ (p(nhãn) < 0,05 và model tự tin > 0,7 vào lớp khác); cần xem tay, không tự động sửa",25.0
+OK,unique_path,0 đường dẫn lặp lại,0.0
+OK,label_set,Đủ và đúng 30 lớp,
+OK,domain_set,6 miền hợp lệ,
+OK,split_policy,"0 dòng có split_policy không khớp miền (core phải là any, còn lại train_only)",0.0
+OK,files_exist,0 file trong manifest không có trên đĩa,0.0
+OK,orphans,0 ảnh trên đĩa không có trong manifest,0.0
+OK,domain_folder,0 ảnh core có miền khác thư mục default/real_world,0.0
+OK,group_label,0 nhóm ảnh trùng chứa nhiều nhãn khác nhau,0.0
+OK,license,0 ảnh ngoài alistairking thiếu license_note,0.0
+OK,class_counts,Số ảnh theo lớp × miền khớp report/class_counts.csv,0.0
+OK,decode,0 ảnh không đọc được,0.0
+OK,magic,0 file đuôi .png nhưng nội dung không phải PNG,0.0
+OK,n_frames,0 ảnh động nhiều khung,0.0
+OK,exif_orientation,0 ảnh có EXIF xoay,0.0
+OK,small,0 ảnh có cạnh ngắn < 128 px,0.0
+OK,dup_bytes,0 ảnh trong 0 cụm trùng hệt; 0 cụm nằm ở nhiều group_id (có thể rò rỉ),0.0
+OK,dup_pixels,0 ảnh trong 0 cụm trùng hệt; 0 cụm nằm ở nhiều group_id (có thể rò rỉ),0.0
