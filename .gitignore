@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Dữ liệu gốc và kết quả train (lớn, sinh lại được)
+data/raw/
+outputs/
+*.pt
+*.pth
+*.npy
+*.npz
+
+# Báo cáo kiểm tra dữ liệu: giữ REPORT.md, summary và các CSV nhỏ; bỏ cache đặc trưng, ảnh ghép và các CSV
+# trung gian cỡ lớn (đều sinh lại được bằng make audit)
+reports/data_audit/cache/
+reports/data_audit/sheets/
+reports/data_audit/images.csv
+reports/data_audit/pair_candidates.csv
+reports/data_audit/label_probe.csv
+reports/data_audit/dup_clusters.csv
+
+# Hệ điều hành / IDE
+.DS_Store
+.idea/
+.vscode/
