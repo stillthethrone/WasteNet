@@ -1,0 +1,224 @@
+{
+  "seed": 42,
+  "ratios": [
+    0.7,
+    0.15,
+    0.15
+  ],
+  "manifest_md5": "46d5bd5439ab579a5ec8af4735aa52d9",
+  "links_md5": "74bd7a0eb6a1077699711ad04e00ce95",
+  "split_md5": "e6929ebdc5e259e9f62e1c4a550d1c2c",
+  "images": 10448,
+  "split_counts": {
+    "train": 8055,
+    "val": 1176,
+    "test": 1169,
+    "excluded": 48
+  },
+  "excluded_reasons": {
+    "label_conflict": 35,
+    "near_duplicate_of_eval": 13
+  },
+  "core_split_counts": {
+    "train": 5587,
+    "val": 1176,
+    "test": 1169
+  },
+  "per_domain": {
+    "default": {
+      "train": 2858,
+      "val": 602,
+      "test": 597
+    },
+    "external": {
+      "train": 2105
+    },
+    "real_world": {
+      "train": 2729,
+      "val": 574,
+      "test": 572
+    },
+    "restored": {
+      "train": 32
+    },
+    "stylized": {
+      "train": 150
+    },
+    "worn": {
+      "train": 181
+    }
+  },
+  "per_class": {
+    "aerosol_cans": {
+      "train": 275,
+      "val": 41,
+      "test": 41
+    },
+    "aluminum_food_cans": {
+      "train": 195,
+      "val": 23,
+      "test": 23
+    },
+    "aluminum_soda_cans": {
+      "train": 297,
+      "val": 50,
+      "test": 50
+    },
+    "cardboard_boxes": {
+      "train": 269,
+      "val": 30,
+      "test": 30
+    },
+    "cardboard_packaging": {
+      "train": 276,
+      "val": 28,
+      "test": 28
+    },
+    "clothing": {
+      "train": 541,
+      "val": 12,
+      "test": 12
+    },
+    "coffee_grounds": {
+      "train": 215,
+      "val": 40,
+      "test": 39
+    },
+    "disposable_plastic_cutlery": {
+      "train": 235,
+      "val": 47,
+      "test": 47
+    },
+    "eggshells": {
+      "train": 243,
+      "val": 45,
+      "test": 45
+    },
+    "food_waste": {
+      "train": 283,
+      "val": 36,
+      "test": 35
+    },
+    "glass_beverage_bottles": {
+      "train": 242,
+      "val": 45,
+      "test": 44
+    },
+    "glass_cosmetic_containers": {
+      "train": 235,
+      "val": 43,
+      "test": 43
+    },
+    "glass_food_jars": {
+      "train": 230,
+      "val": 47,
+      "test": 47
+    },
+    "magazines": {
+      "train": 284,
+      "val": 51,
+      "test": 51
+    },
+    "newspaper": {
+      "train": 372,
+      "val": 33,
+      "test": 33
+    },
+    "office_paper": {
+      "train": 293,
+      "val": 26,
+      "test": 25
+    },
+    "paper_cups": {
+      "train": 293,
+      "val": 43,
+      "test": 43
+    },
+    "plastic_cup_lids": {
+      "train": 251,
+      "val": 43,
+      "test": 43
+    },
+    "plastic_detergent_bottles": {
+      "train": 281,
+      "val": 46,
+      "test": 46
+    },
+    "plastic_food_containers": {
+      "train": 323,
+      "val": 39,
+      "test": 39
+    },
+    "plastic_shopping_bags": {
+      "train": 238,
+      "val": 41,
+      "test": 40
+    },
+    "plastic_soda_bottles": {
+      "train": 211,
+      "val": 31,
+      "test": 30
+    },
+    "plastic_straws": {
+      "train": 227,
+      "val": 44,
+      "test": 44
+    },
+    "plastic_trash_bags": {
+      "train": 235,
+      "val": 37,
+      "test": 37
+    },
+    "plastic_water_bottles": {
+      "train": 278,
+      "val": 47,
+      "test": 47
+    },
+    "shoes": {
+      "train": 345,
+      "val": 64,
+      "test": 63
+    },
+    "steel_food_cans": {
+      "train": 193,
+      "val": 24,
+      "test": 24
+    },
+    "styrofoam_cups": {
+      "train": 215,
+      "val": 37,
+      "test": 37
+    },
+    "styrofoam_food_containers": {
+      "train": 248,
+      "val": 37,
+      "test": 37
+    },
+    "tea_bags": {
+      "train": 232,
+      "val": 46,
+      "test": 46
+    }
+  },
+  "core_ratio_range": {
+    "train": [
+      0.7007,
+      0.7176
+    ],
+    "val": [
+      0.1412,
+      0.1513
+    ],
+    "test": [
+      0.1412,
+      0.1496
+    ]
+  },
+  "min_eval_per_class": {
+    "val": 12,
+    "test": 12
+  },
+  "clusters": 9825,
+  "multi_image_clusters": 426,
+  "residual_cross_split_pairs": 45
+}
