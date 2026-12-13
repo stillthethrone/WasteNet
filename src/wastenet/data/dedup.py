@@ -3,21 +3,34 @@
 Ba tín hiệu bổ sung cho nhau (đều xét cả ảnh lật ngang):
 
 * pHash 64 bit: nhanh, nhưng chỉ bắt được ảnh giữ gần nguyên bố cục. Ở khoảng cách nhỏ vẫn nối nhầm
-  các chai lọ khác nhau có cùng dáng trên nền trắng, nên chỉ dùng để sinh cặp ứng viên.
+  các chai lọ khác nhau có cùng dáng trên nền trắng, nên chỉ dùng để sinh cặp ứng viên (và để nới mức
+  nổi bật cho cặp có pHash rất gần: watermark lớn đè lên vật thể có thể kéo cosine CNN xuống 0,55).
 * cosine đặc trưng CNN (ResNet-50 ImageNet): bắt ảnh "rất giống nhau" (cùng sản phẩm, cùng buổi
   chụp), cũng là loại ảnh mà ciFAIR (Barz & Denzler, 2020) xếp vào nhóm phải loại khỏi tập test.
   Nhược điểm: nối cả những ảnh sản phẩm khác nhau nhưng đơn giản trên nền trắng.
 * khớp điểm ảnh (NCC): lấy vùng giữa của ảnh này dò trên ảnh kia ở nhiều tỉ lệ (0,6-2x), có co
   giãn lệch trục (thanh watermark, viền đen) và lật ngang, trên ảnh đã lọc dải tần (DoG) để bỏ
-  thành phần chiếu sáng trơn. Bắt được ảnh bị cắt, thêm watermark, lật, đổi màu khuôn mẫu, kể cả
-  khi cosine CNN chỉ 0,8-0,9.
+  thành phần chiếu sáng trơn. Bắt được ảnh bị cắt, thêm watermark, lật, đổi màu khuôn mẫu, ghép vào
+  ảnh khác (ảnh pin, collage). Ảnh ghép có cosine CNN với ảnh gốc thấp tới 0,43, nên NCC được tính cho
+  mọi cặp ứng viên (pHash gần, hoặc nằm trong các láng giềng CNN gần nhất) chứ không đặt mức sàn cosine:
+  mức sàn cũ 0,80 bỏ sót các bản sao loại này.
 
 Ảnh sản phẩm trơn, không có vân bề mặt (cốc xốp trắng, lọ thủy tinh trên nền trắng) giống nhau theo cả
 CNN lẫn NCC dù là ảnh khác nhau, nên ngưỡng tuyệt đối sẽ nối chuỗi chúng thành cụm hàng chục ảnh. Vì vậy
 điểm của một cặp được so với "nền" của chính hai ảnh đó (chuẩn hoá điểm như trong copy detection):
 nền cosine của một ảnh = cosine tới láng giềng thứ 10; nền NCC = trung vị NCC tới các láng giềng hạng
 9-11. Các láng giềng này hầu như không phải bản sao. Một cặp chỉ được nối khi nổi bật hẳn so với nền,
-trừ khi điểm đã rất cao.
+trừ khi điểm đã rất cao. Với cosine dưới 0,70 (nội dung tổng thể đã khác nhiều), mức nổi bật phải lớn
+hơn: khi xem tay các cặp cos 0,60-0,70, 11 trong 12 bản sao thật (ảnh ghép, ảnh cắt từ cảnh có vân) nổi
+trên nền ít nhất 0,34 còn các sản phẩm trơn trông giống nhau chỉ nổi tối đa 0,29. Bản sao còn lại (một khuôn
+chai đổi màu, chỉ nổi 0,12) bị quy tắc này bỏ sót. Dưới 0,60, mức 0,30 giữ 9 trong 11 cặp được nối là bản
+sao thật. Ở dải 0,70-0,80 hai nhóm không tách được như vậy (khuôn chai đổi màu chỉ
+nổi 0,06-0,09) nên vẫn dùng mức 0,08.
+
+Giới hạn: NCC trên ảnh xám đã lọc dải tần chủ yếu so đường viền, nên với sản phẩm trơn hai ảnh khác nhau
+vẫn có thể được nối. Nối thừa chỉ làm cụm to hơn, không gây rò rỉ, nên được chấp nhận. Riêng cặp nối
+khác nhãn thì không thể tự quyết là "cùng ảnh, nhãn mâu thuẫn" hay "hai vật thể giống nhau": các cặp này
+được xem tay (xem wastenet.data.splits).
 
 Quy tắc nối (`LINK_RULE`) được hiệu chỉnh bằng cách xem ảnh ghép các cặp sát ngưỡng trên
 Waste-30 Clean; xem reports/data_audit/REPORT.md.
@@ -38,13 +51,15 @@ POP16 = np.array([bin(i).count("1") for i in range(1 << 16)], dtype=np.uint8)
 BG_RANK = 10                 # nền cosine: cosine tới láng giềng thứ 10
 BG_NCC_RANKS = (9, 10, 11)   # nền NCC: trung vị NCC tới các láng giềng hạng 9-11
 LINK_COS, COS_MARGIN, COS_SURE = 0.92, 0.06, 0.97
-NCC_MIN_COS, LINK_NCC, NCC_MARGIN = 0.80, 0.92, 0.08
+LINK_NCC, NCC_MARGIN = 0.92, 0.08
+NCC_WEAK_COS, NCC_WEAK_MARGIN = 0.70, 0.30   # cos < 0,70: NCC phải nổi trên nền 0,30 ...
+NCC_NEAR_PHASH = 8                           # ... trừ khi pHash <= 8
 NCC_SURE, NCC_SURE_COS = 0.97, 0.85
 LINK_RULE = (
-    f"cùng ảnh gốc: (cos >= {NCC_MIN_COS}, NCC >= {LINK_NCC} và NCC - nền >= {NCC_MARGIN}) hoặc "
-    f"(cos >= {NCC_SURE_COS} và NCC >= {NCC_SURE}); rất giống nhau: (cos >= {LINK_COS} và cos - nền >= "
-    f"{COS_MARGIN}) hoặc cos >= {COS_SURE}. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, "
-    "đều xét ảnh lật ngang"
+    f"khớp điểm ảnh: NCC >= {LINK_NCC} và NCC - nền >= {NCC_MARGIN} (cặp có cos >= {NCC_WEAK_COS} hoặc pHash "
+    f"<= {NCC_NEAR_PHASH}) hoặc >= {NCC_WEAK_MARGIN} (các cặp còn lại); hoặc cos >= {NCC_SURE_COS} và NCC >= "
+    f"{NCC_SURE}. Rất giống nhau: (cos >= {LINK_COS} và cos - nền >= {COS_MARGIN}) hoặc cos >= {COS_SURE}. "
+    "cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang"
 )
 
 NCC_SIZE = 96
@@ -199,16 +214,28 @@ def ncc_scores(root: Path, pairs: Sequence[tuple[str, str]], workers: int = 8) -
 
 
 # ----------------------------------------------------------------------------- nối và gom cụm
-def decide_links(cos, ncc, bg_cos, bg_ncc) -> tuple[np.ndarray, np.ndarray]:
+def ncc_margin_needed(cos, phash=None) -> np.ndarray:
+    """Mức NCC phải vượt nền: NCC_MARGIN, hoặc NCC_WEAK_MARGIN khi cosine < NCC_WEAK_COS và pHash > NCC_NEAR_PHASH.
+
+    phash: khoảng cách pHash của cặp (đã xét lật); None hoặc NaN = không gần.
+    """
+    cos = np.asarray(cos, dtype=float)
+    near = np.zeros(cos.shape, dtype=bool) if phash is None else (
+        np.nan_to_num(np.asarray(phash, dtype=float), nan=np.inf) <= NCC_NEAR_PHASH)
+    return np.where((cos >= NCC_WEAK_COS) | near, NCC_MARGIN, NCC_WEAK_MARGIN)
+
+
+def decide_links(cos, ncc, bg_cos, bg_ncc, phash=None) -> tuple[np.ndarray, np.ndarray]:
     """Quyết định nối cho từng cặp. Trả về (link, evidence) với evidence là "pixel", "content" hoặc "".
 
     bg_cos, bg_ncc: nền của cặp = giá trị lớn hơn trong nền của hai ảnh. NaN được coi là chưa có số liệu.
+    phash: khoảng cách pHash của cặp (tuỳ chọn), xem ncc_margin_needed.
     """
     cos = np.asarray(cos, dtype=float)
     ncc = np.nan_to_num(np.asarray(ncc, dtype=float), nan=-1.0)
     bg_cos = np.nan_to_num(np.asarray(bg_cos, dtype=float), nan=1.0)
     bg_ncc = np.nan_to_num(np.asarray(bg_ncc, dtype=float), nan=1.0)
-    pixel = (((cos >= NCC_MIN_COS) & (ncc >= LINK_NCC) & (ncc - bg_ncc >= NCC_MARGIN))
+    pixel = (((ncc >= LINK_NCC) & (ncc - bg_ncc >= ncc_margin_needed(cos, phash)))
              | ((cos >= NCC_SURE_COS) & (ncc >= NCC_SURE)))
     content = (cos >= COS_SURE) | ((cos >= LINK_COS) & (cos - bg_cos >= COS_MARGIN))
     evidence = np.select([pixel, content], ["pixel", "content"], "")

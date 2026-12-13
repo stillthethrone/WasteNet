@@ -1,0 +1,53 @@
+path_a,path_b,label_a,label_b,verdict,note
+alistairking/aerosol_cans/default/Image_250.png,alistairking/aluminum_soda_cans/default/Image_23.png,aerosol_cans,aluminum_soda_cans,ok,bình xịt và lon cao: khác nhau
+alistairking/aluminum_food_cans/default/Image_123.png,external/aerosol_cans/00897.png,aluminum_soda_cans,aerosol_cans,ok,lon và bình xịt: khác nhau
+alistairking/aluminum_food_cans/default/Image_203.png,alistairking/aluminum_soda_cans/real_world/Image_245.png,aluminum_food_cans,aluminum_soda_cans,conflict,cùng ảnh lon trơn
+alistairking/aluminum_food_cans/default/Image_227.png,alistairking/steel_food_cans/real_world/Image_51.png,aluminum_food_cans,steel_food_cans,conflict,ảnh pin ghép từ cùng ảnh lon thiếc
+alistairking/aluminum_food_cans/default/Image_227.png,alistairking/steel_food_cans/real_world/Image_90.png,aluminum_food_cans,steel_food_cans,conflict,ảnh pin ghép từ cùng ảnh lon thiếc
+alistairking/aluminum_food_cans/default/Image_73.png,alistairking/steel_food_cans/default/Image_119.png,aluminum_food_cans,steel_food_cans,conflict,"cùng ảnh clipart (ClipartOf 1081394), một bản có watermark"
+alistairking/aluminum_food_cans/default/Image_97.png,alistairking/steel_food_cans/default/Image_151.png,aluminum_food_cans,steel_food_cans,conflict,cùng ảnh nhóm lon
+alistairking/aluminum_food_cans/real_world/Image_171.png,alistairking/steel_food_cans/real_world/Image_229.png,aluminum_food_cans,steel_food_cans,conflict,"cùng ảnh, một bản có chữ Zero Wastes"
+alistairking/aluminum_food_cans/real_world/Image_203.png,alistairking/steel_food_cans/real_world/Image_230.png,aluminum_food_cans,steel_food_cans,conflict,cùng ảnh các lon mở trên nền gỗ
+alistairking/aluminum_food_cans/real_world/Image_227.png,alistairking/steel_food_cans/real_world/Image_184.png,aluminum_food_cans,steel_food_cans,ok,"hai ảnh shutterstock khác nhau (266315495, 73182979), hai lon khác nhau"
+alistairking/aluminum_soda_cans/default/Image_121.png,external/aerosol_cans/00684.png,aluminum_soda_cans,aerosol_cans,ok,lon và bình xịt: khác nhau
+alistairking/cardboard_boxes/default/Image_145.png,alistairking/cardboard_packaging/default/Image_223.png,cardboard_boxes,cardboard_packaging,conflict,cùng ảnh stock các thùng carton
+alistairking/cardboard_boxes/default/Image_161.png,alistairking/cardboard_packaging/real_world/Image_164.png,cardboard_boxes,cardboard_packaging,conflict,cùng ảnh thùng carton mở nhìn từ trên
+alistairking/cardboard_boxes/default/Image_89.png,alistairking/cardboard_packaging/default/Image_28.png,cardboard_boxes,cardboard_packaging,ok,hai thùng carton khác nhau
+alistairking/cardboard_boxes/real_world/Image_28.png,alistairking/cardboard_packaging/default/Image_139.png,cardboard_boxes,cardboard_packaging,conflict,"không chắc: hai thùng carton mở nắp gần như y hệt, có thể là cùng ảnh stock cắt khác khung; xếp conflict cho an toàn"
+alistairking/cardboard_boxes/real_world/Image_78.png,alistairking/cardboard_packaging/real_world/Image_55.png,cardboard_boxes,cardboard_packaging,conflict,cùng ảnh chồng carton gợn sóng
+alistairking/glass_beverage_bottles/default/Image_126.png,alistairking/glass_food_jars/real_world/Image_75.png,glass_beverage_bottles,glass_food_jars,ok,chai thủy tinh và lọ nắp đen: hai vật thể khác nhau
+alistairking/glass_beverage_bottles/default/Image_126.png,alistairking/plastic_water_bottles/default/Image_56.png,glass_beverage_bottles,plastic_water_bottles,ok,chai thủy tinh và chai nhựa: khác nhau
+alistairking/glass_beverage_bottles/default/Image_48.png,alistairking/glass_food_jars/real_world/Image_75.png,glass_beverage_bottles,glass_food_jars,ok,chai và lọ: hai vật thể khác nhau
+alistairking/glass_beverage_bottles/default/Image_48.png,alistairking/plastic_water_bottles/default/Image_56.png,glass_beverage_bottles,plastic_water_bottles,ok,chai thủy tinh và chai nhựa: khác nhau
+alistairking/glass_beverage_bottles/default/Image_71.png,alistairking/plastic_water_bottles/default/Image_120.png,glass_beverage_bottles,plastic_water_bottles,ok,chai nước cam và chai nhựa: khác nhau
+alistairking/glass_beverage_bottles/real_world/Image_222.png,alistairking/glass_food_jars/default/Image_52.png,glass_beverage_bottles,glass_food_jars,ok,chai nhựa nắp trắng và lọ nắp đen: khác nhau
+alistairking/glass_cosmetic_containers/default/Image_226.png,alistairking/glass_food_jars/default/Image_33.png,glass_cosmetic_containers,glass_food_jars,ok,hũ mỹ phẩm và lọ thủy tinh: khác nhau
+alistairking/paper_cups/default/Image_124.png,alistairking/plastic_cup_lids/default/Image_139.png,paper_cups,plastic_cup_lids,ok,cốc giấy và cốc nhựa nắp vòm: khác nhau
+alistairking/paper_cups/default/Image_124.png,alistairking/styrofoam_cups/default/Image_59.png,paper_cups,styrofoam_cups,ok,cốc giấy và cốc xốp: khác nhau
+alistairking/paper_cups/default/Image_124.png,alistairking/styrofoam_cups/default/Image_78.png,paper_cups,styrofoam_cups,ok,cốc giấy và cốc xốp: khác nhau
+alistairking/paper_cups/default/Image_124.png,alistairking/styrofoam_cups/real_world/Image_106.png,paper_cups,styrofoam_cups,ok,cốc giấy và cốc xốp: khác nhau
+alistairking/paper_cups/default/Image_173.png,alistairking/styrofoam_cups/default/Image_73.png,paper_cups,styrofoam_cups,ok,cốc giấy và cốc xốp trên nền đen: khác nhau
+alistairking/paper_cups/default/Image_173.png,alistairking/styrofoam_cups/real_world/Image_26.png,paper_cups,styrofoam_cups,ok,cốc giấy và cốc xốp: khác nhau
+alistairking/paper_cups/default/Image_208.png,alistairking/plastic_cup_lids/real_world/Image_170.png,paper_cups,plastic_cup_lids,conflict,cùng ảnh cốc nhựa có gờ
+alistairking/plastic_cup_lids/default/Image_114.png,alistairking/styrofoam_cups/default/Image_135.png,plastic_cup_lids,styrofoam_cups,ok,cốc nhựa có nắp và cốc xốp: khác nhau
+alistairking/plastic_cup_lids/default/Image_114.png,alistairking/styrofoam_cups/default/Image_73.png,plastic_cup_lids,styrofoam_cups,ok,cốc nhựa có nắp và cốc xốp: khác nhau
+alistairking/plastic_cup_lids/default/Image_139.png,alistairking/styrofoam_cups/real_world/Image_231.png,plastic_cup_lids,styrofoam_cups,ok,cốc nhựa nắp vòm và cốc xốp 14 oz: khác nhau
+alistairking/plastic_cup_lids/real_world/Image_140.png,alistairking/plastic_food_containers/default/Image_220.png,plastic_cup_lids,plastic_food_containers,ok,nắp nhựa trong có tim đỏ và hộp nhựa nắp đỏ: khác nhau
+alistairking/plastic_detergent_bottles/default/Image_239.png,alistairking/plastic_soda_bottles/real_world/Image_72.png,plastic_detergent_bottles,plastic_soda_bottles,ok,chai tẩy rửa vàng và chai soda xanh: khác nhau (chỉ giống thanh watermark alamy)
+alistairking/plastic_detergent_bottles/real_world/Image_161.png,alistairking/plastic_water_bottles/default/Image_74.png,plastic_detergent_bottles,plastic_water_bottles,ok,chai tẩy rửa hồng và bình nước xám: khác nhau
+alistairking/plastic_soda_bottles/default/Image_133.png,alistairking/plastic_water_bottles/real_world/Image_183.png,plastic_soda_bottles,plastic_water_bottles,conflict,cùng ảnh đống chai (cắt khác khung)
+alistairking/plastic_soda_bottles/default/Image_153.png,alistairking/plastic_water_bottles/default/Image_219.png,plastic_soda_bottles,plastic_water_bottles,conflict,cùng ảnh chai xanh có bóng
+alistairking/plastic_soda_bottles/real_world/Image_42.png,alistairking/plastic_water_bottles/real_world/Image_203.png,plastic_soda_bottles,plastic_water_bottles,conflict,cùng ảnh đống chai (cắt khác khung)
+alistairking/steel_food_cans/real_world/Image_51.png,external/aluminum_food_cans/01406.png,steel_food_cans,aluminum_food_cans,conflict,cùng ảnh lon thiếc
+alistairking/steel_food_cans/real_world/Image_90.png,external/aluminum_food_cans/01406.png,steel_food_cans,aluminum_food_cans,conflict,cùng ảnh lon thiếc
+alistairking/styrofoam_cups/default/Image_1.png,external/paper_cups/01007.png,styrofoam_cups,paper_cups,ok,cốc xốp vành dày và cốc giấy vành mỏng: khác nhau
+alistairking/styrofoam_cups/default/Image_135.png,alistairking/styrofoam_food_containers/default/Image_250.png,styrofoam_cups,styrofoam_food_containers,ok,"cốc xốp và hộp xốp đựng thức ăn: hai sản phẩm khác nhau (khác vành, khác tỉ lệ)"
+alistairking/styrofoam_cups/default/Image_168.png,alistairking/styrofoam_food_containers/default/Image_250.png,styrofoam_cups,styrofoam_food_containers,ok,cốc xốp cao và hộp xốp: hai sản phẩm khác nhau
+alistairking/styrofoam_cups/default/Image_200.png,alistairking/styrofoam_food_containers/default/Image_250.png,styrofoam_cups,styrofoam_food_containers,ok,bát xốp và hộp xốp: hai sản phẩm khác nhau
+alistairking/styrofoam_cups/default/Image_81.png,external/paper_cups/01007.png,styrofoam_cups,paper_cups,ok,cốc xốp cao và cốc giấy: khác nhau
+external/aluminum_food_cans/01775.png,external/steel_food_cans/01776.png,aluminum_food_cans,steel_food_cans,conflict,"cùng một lon gỉ, hai ảnh chụp liền nhau"
+external/cardboard_boxes/01591.png,external/cardboard_packaging/00327.png,cardboard_boxes,cardboard_packaging,conflict,"cùng một hộp Epsom salt, hai ảnh chụp"
+external/cardboard_boxes/01640.png,external/cardboard_packaging/01639.png,cardboard_boxes,cardboard_packaging,conflict,"cùng một mảnh hộp Dyson, hai ảnh chụp"
+external/paper_cups/00512.png,external/plastic_cup_lids/00548.png,paper_cups,plastic_cup_lids,conflict,cùng ảnh cốc Costa (cắt khác khung)
+external/paper_cups/00557.png,external/plastic_cup_lids/00477.png,paper_cups,plastic_cup_lids,conflict,cùng ảnh cốc đỏ nắp trắng (cắt khác khung)
+external/plastic_food_containers/00444.png,external/plastic_trash_bags/00467.png,plastic_food_containers,plastic_trash_bags,conflict,cùng ảnh khay nhựa đen trong rác (cắt khác khung)

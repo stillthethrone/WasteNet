@@ -24,7 +24,8 @@ WasteNet/
 ├── data/
 │   ├── README.md       data card: nguồn, giấy phép, kết quả kiểm tra, chính sách chia
 │   ├── raw/            dữ liệu gốc (không đưa vào git)
-│   └── splits/         split.csv (cố định, có MD5), dup_links.csv, SPLIT.md, split_summary.json
+│   └── splits/         split.csv (cố định, có MD5), dup_links.csv, cross_label_review.csv (cặp khác nhãn đã
+│                       xem tay), SPLIT.md, split_summary.json
 ├── src/wastenet/
 │   ├── classes.py      30 lớp (thứ tự cố định) + ánh xạ 3 nhóm rác Việt Nam
 │   ├── resources/      waste_groups_vn.json (căn cứ pháp lý, lớp dễ nhầm)
@@ -47,7 +48,7 @@ WasteNet/
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"          # thêm ".[app]" nếu chạy demo
-make test                        # 43 test, khoảng 10 giây trên CPU
+make test                        # 49 test, khoảng 10 giây trên CPU
 ```
 
 Dữ liệu: xem [data/README.md](data/README.md). `data/splits/split.csv` đã có sẵn trong repo; **không cần chạy

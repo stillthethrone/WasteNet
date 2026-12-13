@@ -1,4 +1,5 @@
-"""Tạo data/splits/split.csv từ manifest và danh sách cặp ảnh trùng (do tools/audit_data.py sinh ra).
+"""Tạo data/splits/split.csv từ manifest, danh sách cặp ảnh trùng (do tools/audit_data.py sinh ra) và kết luận
+xem tay cho các cặp nối khác nhãn (data/splits/cross_label_review.csv).
 
 Chính sách chia: xem wastenet.data.splits và data/README.md.
 
@@ -20,8 +21,11 @@ from wastenet.data.splits import (
     EXCLUDED,
     SPLITS,
     SplitConfig,
+    load_review,
     make_split,
     residual_pairs,
+    review_cross_label,
+    stale_review_rows,
     summarize,
 )
 
@@ -39,13 +43,17 @@ def render_md(df: pd.DataFrame, s: dict) -> str:
         "# Chia dữ liệu train/val/test",
         "",
         f"Sinh bởi `tools/make_splits.py` (seed {s['seed']}, tỉ lệ {s['ratios']}). "
-        f"split.csv MD5 `{s['split_md5']}`; manifest MD5 `{s['manifest_md5']}`; dup_links MD5 `{s['links_md5']}`.",
+        f"split.csv MD5 `{s['split_md5']}`; manifest MD5 `{s['manifest_md5']}`; dup_links MD5 `{s['links_md5']}`; "
+        + (f"cross_label_review MD5 `{s['review_md5']}`." if s["review_md5"] else "chưa có cross_label_review.csv."),
         "",
         "| tập | số ảnh |", "|---|---|",
         *[f"| {k} | {v} |" for k, v in s["split_counts"].items()],
         "",
         "Ảnh bị loại: " + (", ".join(f"{k}: {v}" for k, v in s["excluded_reasons"].items()) or "không có") + ".",
         f"Cụm ảnh trùng (>= 2 ảnh): {s['multi_image_clusters']}.",
+        f"Cặp nối khác nhãn: {s['cross_label']['pairs']} (xem tay: {s['cross_label']['conflict']} conflict, "
+        f"{s['cross_label']['ok']} ok; chưa xem hoặc nhãn đã đổi: {s['cross_label']['pending']}; dòng review không "
+        f"còn dùng: {s['cross_label']['stale_review_rows']}). Kết luận ở `cross_label_review.csv`.",
     ]
     if "residual_cross_split_pairs" in s:
         lines.append(f"Cặp nghi trùng nhưng không đủ bằng chứng để nối, nằm ở hai tập khác nhau: "
@@ -65,6 +73,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path("data/raw/waste30-clean"))
     ap.add_argument("--links", type=Path, default=Path("data/splits/dup_links.csv"))
+    ap.add_argument("--review", type=Path, default=Path("data/splits/cross_label_review.csv"),
+                    help="kết luận xem tay cho các cặp nối khác nhãn (thiếu file: mọi cặp như vậy bị loại)")
     ap.add_argument("--candidates", type=Path, default=Path("reports/data_audit/pair_candidates.csv"),
                     help="(tuỳ chọn) để báo cáo cặp nghi trùng còn nằm ở hai tập khác nhau")
     ap.add_argument("--out", type=Path, default=Path("data/splits"))
@@ -74,14 +84,29 @@ def main() -> None:
 
     manifest = pd.read_csv(args.root / "manifest.csv", keep_default_na=False)
     links = pd.read_csv(args.links, keep_default_na=False)
-    df = make_split(manifest, links, SplitConfig(tuple(args.ratios), args.seed))
+    review = load_review(args.review)
+    if review is None:
+        print(f"CẢNH BÁO: không có {args.review}; mọi cặp nối khác nhãn sẽ bị loại khỏi mọi tập")
+    df = make_split(manifest, links, SplitConfig(tuple(args.ratios), args.seed), review)
+    cross = review_cross_label(links, manifest.set_index("path")["label"], review)
+    stale = stale_review_rows(cross, review)
+    pending = cross[cross["status"] != "reviewed"]
+    if len(pending):
+        print(f"CẢNH BÁO: {len(pending)} cặp nối khác nhãn chưa được xem (đã loại cả hai ảnh), ví dụ:")
+        print(pending[["path_a", "path_b", "label_a", "label_b", "evidence", "status"]].head(10).to_string(index=False))
+    if len(stale):
+        print(f"CẢNH BÁO: {len(stale)} dòng trong {args.review} không còn ứng với cặp nối nào")
 
     args.out.mkdir(parents=True, exist_ok=True)
     out_csv = args.out / "split.csv"
     # Luôn xuống dòng bằng LF: mặc định của pandas là os.linesep (CRLF trên Windows), làm MD5 khác theo máy.
     df.to_csv(out_csv, index=False, lineterminator="\n")
     summary = {"seed": args.seed, "ratios": list(args.ratios), "manifest_md5": md5(args.root / "manifest.csv"),
-               "links_md5": md5(args.links), "split_md5": md5(out_csv), **summarize(df)}
+               "links_md5": md5(args.links), "review_md5": md5(args.review) if review is not None else None,
+               "split_md5": md5(out_csv), **summarize(df),
+               "cross_label": {"pairs": len(cross), "conflict": int((cross["verdict"] == "conflict").sum()),
+                               "ok": int((cross["verdict"] == "ok").sum()), "pending": len(pending),
+                               "stale_review_rows": len(stale)}}
     if args.candidates.exists():
         res = residual_pairs(df, pd.read_csv(args.candidates))
         res.to_csv(args.out / "residual_pairs.csv", index=False)

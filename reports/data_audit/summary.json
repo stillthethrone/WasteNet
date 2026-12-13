@@ -187,27 +187,37 @@
       1
     ]
   ],
-  "dup_rule": "cùng ảnh gốc: (cos >= 0.8, NCC >= 0.92 và NCC - nền >= 0.08) hoặc (cos >= 0.85 và NCC >= 0.97); rất giống nhau: (cos >= 0.92 và cos - nền >= 0.06) hoặc cos >= 0.97. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang",
+  "dup_rule": "khớp điểm ảnh: NCC >= 0.92 và NCC - nền >= 0.08 (cặp có cos >= 0.7 hoặc pHash <= 8) hoặc >= 0.3 (các cặp còn lại); hoặc cos >= 0.85 và NCC >= 0.97. Rất giống nhau: (cos >= 0.92 và cos - nền >= 0.06) hoặc cos >= 0.97. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang",
+  "candidate_pairs": 125256,
   "dup_clusters": {
-    "cặp nối": 755,
-    "  - nối nhờ khớp điểm ảnh (NCC)": 588,
-    "    trong đó CNN một mình sẽ bỏ sót": 380,
+    "cặp nối": 939,
+    "  - nối nhờ khớp điểm ảnh (NCC)": 772,
+    "    trong đó CNN một mình sẽ bỏ sót": 564,
     "  - chỉ nhờ CNN (rất giống về nội dung)": 167,
-    "ảnh nằm trong cụm trùng": 1049,
-    "số cụm (>= 2 ảnh)": 426,
-    "ảnh không độc lập (= ảnh trong cụm - số cụm)": 623,
-    "cụm lớn nhất": 17,
-    "cụm >= 10 ảnh": 5,
-    "cụm có cả default và real_world": 166,
-    "cụm nối ảnh core với ảnh train-only": 34,
-    "cụm chứa nhiều nhãn": 23
+    "ảnh nằm trong cụm trùng": 1251,
+    "số cụm (>= 2 ảnh)": 494,
+    "ảnh không độc lập (= ảnh trong cụm - số cụm)": 757,
+    "cụm lớn nhất": 22,
+    "cụm >= 10 ảnh": 6,
+    "cụm có cả default và real_world": 191,
+    "cụm nối ảnh core với ảnh train-only": 47,
+    "cụm chứa nhiều nhãn": 35
+  },
+  "cross_label": {
+    "pairs": 52,
+    "pixel": 44,
+    "content": 8,
+    "conflict": 23,
+    "ok": 28,
+    "pending": 1,
+    "stale_review_rows": 0
   },
   "linear_probe_oof_acc": {
-    "all": 0.8258,
-    "default": 0.8481,
-    "external": 0.7807,
-    "real_world": 0.8198,
-    "restored": 0.9062,
+    "all": 0.8238,
+    "default": 0.8476,
+    "external": 0.775,
+    "real_world": 0.8178,
+    "restored": 0.9375,
     "stylized": 0.7843,
     "worn": 1.0
   }

@@ -3,6 +3,10 @@ import pytest
 from PIL import Image, ImageOps
 
 from wastenet.data.dedup import (
+    NCC_MARGIN,
+    NCC_NEAR_PHASH,
+    NCC_WEAK_COS,
+    NCC_WEAK_MARGIN,
     connected_components,
     decide_links,
     flip_cos,
@@ -10,6 +14,7 @@ from wastenet.data.dedup import (
     hamming,
     hamming_pairs,
     knn_pairs,
+    ncc_margin_needed,
     ncc_score,
     neighbors,
 )
@@ -67,15 +72,35 @@ def test_neighbors_ranks():
 
 
 def test_link_rule_uses_background():
-    cos = np.array([0.95, 0.95, 0.85, 0.85, 0.85, 0.99, 0.70])
-    ncc = np.array([np.nan, np.nan, 0.95, 0.95, 0.98, np.nan, 0.99])
-    bg_cos = np.array([0.80, 0.93, 0.50, 0.50, 0.50, 0.98, 0.50])
-    bg_ncc = np.array([np.nan, np.nan, 0.50, 0.90, 0.95, np.nan, 0.10])
+    cos = np.array([0.95, 0.95, 0.85, 0.85, 0.85, 0.99])
+    ncc = np.array([np.nan, np.nan, 0.95, 0.95, 0.98, np.nan])
+    bg_cos = np.array([0.80, 0.93, 0.50, 0.50, 0.50, 0.98])
+    bg_ncc = np.array([np.nan, np.nan, 0.50, 0.90, 0.95, np.nan])
     link, ev = decide_links(cos, ncc, bg_cos, bg_ncc)
     # 0: nổi bật so với nền; 1: không nổi bật (ảnh sản phẩm trơn); 2: NCC nổi bật; 3: NCC không nổi bật;
-    # 4: NCC rất cao; 5: cos rất cao; 6: cos quá thấp nên NCC không được tính
-    assert link.tolist() == [True, False, True, False, True, True, False]
-    assert ev.tolist() == ["content", "", "pixel", "", "pixel", "content", ""]
+    # 4: NCC rất cao; 5: cos rất cao
+    assert link.tolist() == [True, False, True, False, True, True]
+    assert ev.tolist() == ["content", "", "pixel", "", "pixel", "content"]
+
+
+def test_weak_cosine_needs_a_larger_margin():
+    assert NCC_MARGIN < NCC_WEAK_MARGIN
+    low = NCC_WEAK_COS - 0.15
+    cos = np.array([low, low, NCC_WEAK_COS, low, low])
+    phash = np.array([30, 30, 30, NCC_NEAR_PHASH, np.nan])
+    assert ncc_margin_needed(cos, phash).tolist() == [NCC_WEAK_MARGIN, NCC_WEAK_MARGIN, NCC_MARGIN, NCC_MARGIN,
+                                                      NCC_WEAK_MARGIN]
+    # cùng NCC 0,95, cos thấp: nổi 0,35 thì nối (ảnh ghép, ảnh cắt); nổi 0,20 thì không (sản phẩm trơn trông
+    # giống nhau), trừ khi cos đã >= NCC_WEAK_COS hoặc pHash rất gần (watermark lớn đè lên vật thể)
+    bg = np.array([0.60, 0.75, 0.75, 0.75, 0.75])
+    link, ev = decide_links(cos, np.full(5, 0.95), np.full(5, 0.5), bg, phash)
+    assert link.tolist() == [True, False, True, True, False]
+    assert ev.tolist() == ["pixel", "", "pixel", "pixel", ""]
+    # không có pHash thì cặp 3 cũng như cặp 1
+    assert not decide_links(cos[3:4], [0.95], [0.5], bg[3:4])[0][0]
+    # nhận cả số đơn lẻ
+    assert bool(decide_links(NCC_WEAK_COS, 0.95, 0.5, 0.75)[0])
+    assert not bool(decide_links(low, 0.95, 0.5, 0.75)[0])
 
 
 def test_ncc_detects_crop_watermark_and_flip():
