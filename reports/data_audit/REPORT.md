@@ -7,9 +7,9 @@ Sinh tự động bởi `tools/audit_data.py`. manifest.csv MD5: `46d5bd5439ab57
 | level | check | message |
 |---|---|---|
 | WARN | group_id_singleton | group_id của dataset là duy nhất cho từng ảnh, nên không gom được ảnh gần trùng nào; chia dữ liệu phải dùng cụm trùng của dup_links.csv |
-| WARN | near_duplicates | 755 cặp trùng/gần trùng (1049 ảnh, 426 cụm) mà group_id không gom; 166 cụm vắt qua default và real_world |
-| WARN | extra_leak | 34 cụm nối ảnh train-only với ảnh core (ảnh train-only phải bỏ nếu ảnh core cùng cụm vào val/test) |
-| WARN | label_conflict | 21 cặp khớp điểm ảnh (cùng một ảnh gốc) nhưng khác nhãn |
+| WARN | near_duplicates | 939 cặp trùng/gần trùng (1251 ảnh, 494 cụm) mà group_id không gom; 191 cụm vắt qua default và real_world |
+| WARN | extra_leak | 47 cụm nối ảnh train-only với ảnh core (ảnh train-only phải bỏ nếu ảnh core cùng cụm vào val/test) |
+| WARN | cross_label | 52 cặp nối khác nhãn (44 nhờ khớp điểm ảnh, 8 chỉ nhờ CNN). Đã xem tay: 23 conflict (cùng ảnh, nhãn mâu thuẫn), 28 ok (hai vật thể khác nhau); chưa xem hoặc nhãn đã đổi: 1. Kết luận ở `data/splits/cross_label_review.csv` |
 | INFO | columns | Cột không có trong README: ['root'] (giá trị: root=['package']) |
 | INFO | relabel | 67 ảnh có nhãn khác thư mục gốc (đã đổi nhãn) |
 | INFO | group_size | 10448 nhóm; kích thước: 1 ảnh: 10448 nhóm |
@@ -17,7 +17,8 @@ Sinh tự động bởi `tools/audit_data.py`. manifest.csv MD5: `46d5bd5439ab57
 | INFO | group_mix | 0 nhóm có cả ảnh core lẫn ảnh train-only (nếu nhóm rơi vào val/test thì ảnh train-only của nhóm phải bỏ) |
 | INFO | alpha | 0 ảnh có kênh trong suốt, 0 ảnh có >1% điểm ảnh trong suốt (loader ghép lên nền trắng) |
 | INFO | flat | 9 ảnh gần như trơn (độ lệch chuẩn mức xám < 8), xem `sheets/flat.png` |
-| INFO | label_probe | 25 ảnh có nhãn đáng ngờ (p(nhãn) < 0,05 và model tự tin > 0,7 vào lớp khác); cần xem tay, không tự động sửa |
+| INFO | icc_profile | 131 ảnh có ICC profile nhúng (c2: 57, sRGB IEC61966-2.1: 30, Display P3: 11, Adobe RGB (1998): 10, Camera RGB Profile: 8, sRGB: 4, sRGB.icc: 4, Nikon sRGB 4.0.0.3002: 2); theo miền: external: 131. Loader bỏ qua profile (coi mọi ảnh là sRGB), nên ảnh Display P3/Adobe RGB lệch màu nhẹ |
+| INFO | label_probe | 21 ảnh có nhãn đáng ngờ (p(nhãn) < 0,05 và model tự tin > 0,7 vào lớp khác); cần xem tay, không tự động sửa |
 | OK | unique_path | 0 đường dẫn lặp lại |
 | OK | label_set | Đủ và đúng 30 lớp |
 | OK | domain_set | 6 miền hợp lệ |
@@ -33,6 +34,7 @@ Sinh tự động bởi `tools/audit_data.py`. manifest.csv MD5: `46d5bd5439ab57
 | OK | n_frames | 0 ảnh động nhiều khung |
 | OK | exif_orientation | 0 ảnh có EXIF xoay |
 | OK | small | 0 ảnh có cạnh ngắn < 128 px |
+| OK | decoder_warnings | 0 ảnh có cảnh báo khi giải mã (PIL) |
 | OK | dup_bytes | 0 ảnh trong 0 cụm trùng hệt; 0 cụm nằm ở nhiều group_id (có thể rò rỉ) |
 | OK | dup_pixels | 0 ảnh trong 0 cụm trùng hệt; 0 cụm nằm ở nhiều group_id (có thể rò rỉ) |
 
@@ -46,33 +48,35 @@ Sinh tự động bởi `tools/audit_data.py`. manifest.csv MD5: `46d5bd5439ab57
 
 ## 3. Ảnh trùng và gần trùng
 
-Quy tắc nối hai ảnh: **cùng ảnh gốc: (cos >= 0.8, NCC >= 0.92 và NCC - nền >= 0.08) hoặc (cos >= 0.85 và NCC >= 0.97); rất giống nhau: (cos >= 0.92 và cos - nền >= 0.06) hoặc cos >= 0.97. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang**. Cặp ứng viên: pHash <= 10 (gồm ảnh lật) và 15 láng giềng gần nhất theo cosine ResNet-50 (>= 0.8). Ảnh nối với nhau, trực tiếp hoặc qua ảnh khác, tạo thành một cụm; khi chia dữ liệu, cả cụm phải nằm chung một tập. Ngưỡng được chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (giải thích chi tiết trong `src/wastenet/data/dedup.py`).
+Quy tắc nối hai ảnh: **khớp điểm ảnh: NCC >= 0.92 và NCC - nền >= 0.08 (cặp có cos >= 0.7 hoặc pHash <= 8) hoặc >= 0.3 (các cặp còn lại); hoặc cos >= 0.85 và NCC >= 0.97. Rất giống nhau: (cos >= 0.92 và cos - nền >= 0.06) hoặc cos >= 0.97. cos = cosine đặc trưng ResNet-50, NCC = khớp điểm ảnh, đều xét ảnh lật ngang**. Cặp ứng viên: pHash <= 10 (gồm ảnh lật) và 15 láng giềng gần nhất theo cosine ResNet-50, tổng cộng 125256 cặp; khớp điểm ảnh được tính cho tất cả. Ảnh nối với nhau, trực tiếp hoặc qua ảnh khác, tạo thành một cụm; khi chia dữ liệu, cả cụm phải nằm chung một tập. Ngưỡng được chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (giải thích chi tiết trong `src/wastenet/data/dedup.py`).
+
+Lưu ý khi đọc số liệu: "khớp điểm ảnh" chủ yếu so đường viền, nên với sản phẩm trơn (cốc trắng, lọ thủy tinh) hai ảnh khác nhau vẫn có thể được nối. Nối thừa chỉ làm cụm to hơn, không gây rò rỉ, nên các con số dưới đây là số cặp được nối, không phải số ảnh chắc chắn trùng. Cặp nối khác nhãn được xem tay (`data/splits/cross_label_review.csv`): 23 cặp là cùng ảnh mang nhãn mâu thuẫn, 28 cặp là hai vật thể khác nhau, 1 cặp chưa xem.
 
 | chỉ số | giá trị |
 |---|---|
-| cặp nối | 755 |
-|   - nối nhờ khớp điểm ảnh (NCC) | 588 |
-|     trong đó CNN một mình sẽ bỏ sót | 380 |
+| cặp nối | 939 |
+|   - nối nhờ khớp điểm ảnh (NCC) | 772 |
+|     trong đó CNN một mình sẽ bỏ sót | 564 |
 |   - chỉ nhờ CNN (rất giống về nội dung) | 167 |
-| ảnh nằm trong cụm trùng | 1049 |
-| số cụm (>= 2 ảnh) | 426 |
-| ảnh không độc lập (= ảnh trong cụm - số cụm) | 623 |
-| cụm lớn nhất | 17 |
-| cụm >= 10 ảnh | 5 |
-| cụm có cả default và real_world | 166 |
-| cụm nối ảnh core với ảnh train-only | 34 |
-| cụm chứa nhiều nhãn | 23 |
+| ảnh nằm trong cụm trùng | 1251 |
+| số cụm (>= 2 ảnh) | 494 |
+| ảnh không độc lập (= ảnh trong cụm - số cụm) | 757 |
+| cụm lớn nhất | 22 |
+| cụm >= 10 ảnh | 6 |
+| cụm có cả default và real_world | 191 |
+| cụm nối ảnh core với ảnh train-only | 47 |
+| cụm chứa nhiều nhãn | 35 |
 
 | bằng chứng | cặp nối | core-core | core-extra | extra-extra | khác nhãn |
 |---|---|---|---|---|---|
-| khớp điểm ảnh (NCC) | 588 | 539 | 41 | 8 | 21 |
+| khớp điểm ảnh (NCC) | 772 | 677 | 74 | 21 | 44 |
 | chỉ CNN | 167 | 135 | 3 | 29 | 8 |
 
-Ảnh ghép để kiểm tra ngưỡng: `sheets/dup_links_pixel_borderline.png`, `sheets/dup_links_content_borderline.png`, `sheets/dup_links_pixel_lowcos.png`, `sheets/dup_nonlinks_ncc.png`, `sheets/dup_nonlinks_cos.png`, `sheets/dup_clusters_largest.png`, `sheets/label_conflicts.png`. Danh sách: `dup_links.csv`, `dup_clusters.csv`, `label_conflicts.csv`, `pair_candidates.csv`.
+Ảnh ghép để kiểm tra ngưỡng: `sheets/dup_links_pixel_borderline.png`, `sheets/dup_links_content_borderline.png`, `sheets/dup_links_pixel_lowcos.png`, `sheets/dup_nonlinks_ncc.png`, `sheets/dup_nonlinks_cos.png`, `sheets/dup_clusters_largest.png`, `sheets/cross_label_pairs.png`. Danh sách: `dup_links.csv`, `dup_clusters.csv`, `cross_label_pairs.csv`, `pair_candidates.csv`.
 
 ## 4. Linear probe kiểm tra nhãn
 
-Độ chính xác out-of-fold (GroupKFold 5 phần theo cụm trùng): {'all': 0.8258, 'default': 0.8481, 'external': 0.7807, 'real_world': 0.8198, 'restored': 0.9062, 'stylized': 0.7843, 'worn': 1.0}. Đây chỉ là công cụ soát nhãn dùng đặc trưng pretrained, không phải kết quả của đề tài.
+Độ chính xác out-of-fold (GroupKFold 5 phần theo cụm trùng): {'all': 0.8238, 'default': 0.8476, 'external': 0.775, 'real_world': 0.8178, 'restored': 0.9375, 'stylized': 0.7843, 'worn': 1.0}. Đây chỉ là công cụ soát nhãn dùng đặc trưng pretrained, không phải kết quả của đề tài.
 
 Ảnh nhãn đáng ngờ: `sheets/label_suspects.png`, danh sách `label_suspects.csv`.
 
