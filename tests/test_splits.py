@@ -2,7 +2,15 @@ import pandas as pd
 import pytest
 
 from wastenet.classes import CLASSES
-from wastenet.data.splits import EXCLUDED, SplitConfig, check_split, make_split
+from wastenet.data.splits import (
+    EXCLUDED,
+    SplitConfig,
+    check_split,
+    load_review,
+    make_split,
+    review_cross_label,
+    stale_review_rows,
+)
 
 
 def _manifest() -> pd.DataFrame:
@@ -22,10 +30,24 @@ def _links() -> pd.DataFrame:
         (f"{a}/default/1.png", f"{a}/real_world/0.png", "content"),
         # ảnh train-only trùng với ảnh core
         (f"{a}/external/0.png", f"{a}/default/0.png", "pixel"),
-        # cùng ảnh gốc nhưng khác nhãn
+        # cặp nối khác nhãn: cùng một ảnh (xem tay: conflict)
         (f"{a}/default/5.png", f"{b}/default/5.png", "pixel"),
+        # cặp nối khác nhãn: hai vật thể khác nhau, chỉ trông giống (xem tay: ok)
+        (f"{a}/default/6.png", f"{b}/default/6.png", "pixel"),
+        # cặp nối khác nhãn bằng CNN, chưa ai xem
+        (f"{a}/default/7.png", f"{b}/default/7.png", "content"),
     ]
     return pd.DataFrame(rows, columns=["path_a", "path_b", "evidence"])
+
+
+def _review() -> pd.DataFrame:
+    a, b = CLASSES[0], CLASSES[1]
+    rows = [
+        # ghi ngược chiều so với links: so khớp không được phụ thuộc thứ tự trong cặp
+        (f"{b}/default/5.png", f"{a}/default/5.png", b, a, "conflict", "cùng ảnh"),
+        (f"{a}/default/6.png", f"{b}/default/6.png", a, b, "ok", "hai sản phẩm khác nhau"),
+    ]
+    return pd.DataFrame(rows, columns=["path_a", "path_b", "label_a", "label_b", "verdict", "note"])
 
 
 def test_clusters_stay_together_and_ratios_hold():
@@ -43,11 +65,69 @@ def test_clusters_stay_together_and_ratios_hold():
     assert rw["test"].between(2, 4).all()
 
 
-def test_label_conflict_excluded_and_extras_follow_their_cluster():
+def test_cross_label_pairs_follow_the_review():
+    df = make_split(_manifest(), _links(), SplitConfig(seed=0), review=_review()).set_index("path")
+    a, b = CLASSES[0], CLASSES[1]
+    for p in (f"{a}/default/5.png", f"{b}/default/5.png"):
+        assert df.loc[p, "split"] == EXCLUDED and df.loc[p, "reason"] == "label_conflict"
+    for p in (f"{a}/default/6.png", f"{b}/default/6.png"):
+        assert df.loc[p, "split"] in ("train", "val", "test")
+    assert df.loc[f"{a}/default/6.png", "split"] == df.loc[f"{b}/default/6.png", "split"]  # vẫn chung cụm
+    for p in (f"{a}/default/7.png", f"{b}/default/7.png"):
+        assert df.loc[p, "split"] == EXCLUDED and df.loc[p, "reason"] == "label_conflict_unreviewed"
+
+
+def test_without_review_every_cross_label_pair_is_excluded():
     df = make_split(_manifest(), _links(), SplitConfig(seed=0)).set_index("path")
     a, b = CLASSES[0], CLASSES[1]
-    assert df.loc[f"{a}/default/5.png", "reason"] == "label_conflict"
-    assert df.loc[f"{b}/default/5.png", "split"] == EXCLUDED
+    for k in (5, 6, 7):
+        for c in (a, b):
+            assert df.loc[f"{c}/default/{k}.png", "reason"] == "label_conflict_unreviewed"
+
+
+def test_review_is_ignored_when_a_label_changed():
+    m = _manifest()
+    a, b, c = CLASSES[0], CLASSES[1], CLASSES[2]
+    m.loc[m.path == f"{a}/default/6.png", "label"] = c
+    cross = review_cross_label(_links(), m.set_index("path")["label"], _review()).set_index("path_a")
+    assert cross.loc[f"{a}/default/6.png", "status"] == "label_changed"
+    assert cross.loc[f"{a}/default/6.png", "verdict"] == ""
+    df = make_split(m, _links(), SplitConfig(seed=0), review=_review()).set_index("path")
+    assert df.loc[f"{b}/default/6.png", "reason"] == "label_conflict_unreviewed"
+
+
+def test_review_validation_and_stale_rows():
+    labels = _manifest().set_index("path")["label"]
+    bad = _review().assign(verdict=["conflict", "maybe"])
+    with pytest.raises(ValueError):
+        review_cross_label(_links(), labels, bad)
+    dup = pd.concat([_review(), _review().iloc[[0]].rename(columns={"path_a": "path_b", "path_b": "path_a",
+                                                                       "label_a": "label_b", "label_b": "label_a"})])
+    with pytest.raises(ValueError):
+        review_cross_label(_links(), labels, dup)
+    a, b = CLASSES[0], CLASSES[1]
+    extra = pd.concat([_review(), pd.DataFrame([(f"{a}/default/9.png", f"{b}/default/9.png", a, b, "ok", "")],
+                                               columns=_review().columns)])
+    cross = review_cross_label(_links(), labels, extra)
+    assert (cross["status"] == "reviewed").sum() == 2
+    stale = stale_review_rows(cross, extra)
+    assert stale[["path_a", "path_b"]].values.tolist() == [[f"{a}/default/9.png", f"{b}/default/9.png"]]
+
+
+def test_load_review(tmp_path):
+    assert load_review(tmp_path / "missing.csv") is None
+    good = tmp_path / "review.csv"
+    _review().to_csv(good, index=False)
+    assert len(load_review(good)) == 2
+    bad = tmp_path / "bad.csv"
+    _review().assign(verdict="maybe").to_csv(bad, index=False)
+    with pytest.raises(ValueError):
+        load_review(bad)
+
+
+def test_extras_follow_their_cluster():
+    df = make_split(_manifest(), _links(), SplitConfig(seed=0), review=_review()).set_index("path")
+    a = CLASSES[0]
     extra, core = df.loc[f"{a}/external/0.png"], df.loc[f"{a}/default/0.png"]
     if core["split"] == "train":
         assert extra["split"] == "train"
