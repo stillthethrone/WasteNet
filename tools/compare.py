@@ -64,7 +64,15 @@ def main() -> None:
     runs = {k: v for k, v in runs.items() if v}
     if args.baseline not in runs:
         raise SystemExit(f"Không có kết quả {args.split} của baseline {args.baseline}")
-    ref_paths = next(iter(runs[args.baseline].values()))["pred"]["path"]
+    # Mọi lần chạy, mọi seed phải được đánh giá trên cùng danh sách ảnh, cùng thứ tự, cùng nhãn (ví dụ không
+    # trộn lần chạy dùng split.csv cũ với lần chạy dùng split.csv mới). Nếu không, McNemar và bootstrap ghép
+    # cặp sẽ so dự đoán của những ảnh khác nhau mà không báo lỗi.
+    ref = next(iter(runs[args.baseline].values()))["pred"]
+    for name, seeds in runs.items():
+        for seed, s in seeds.items():
+            if not (s["pred"]["path"].equals(ref["path"]) and s["pred"]["y_true"].equals(ref["y_true"])):
+                raise SystemExit(f"{name}/{seed}: danh sách ảnh {args.split} khác với {args.baseline} "
+                                 "(khác file chia dữ liệu?), không so sánh được.")
 
     rows = []
     for name, seeds in runs.items():
@@ -86,8 +94,6 @@ def main() -> None:
         return probs.argmax(1), first
 
     base_pred, base_df = ensemble(runs[args.baseline])
-    if not base_df["path"].equals(ref_paths):
-        raise ValueError("thứ tự ảnh không khớp")
     y = base_df["y_true"].to_numpy()
     groups = base_df["cluster"].to_numpy() if "cluster" in base_df else None
     comps = []
