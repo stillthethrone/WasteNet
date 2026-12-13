@@ -34,7 +34,6 @@ from wastenet.data.dedup import (
     BG_RANK,
     LINK_NCC,
     LINK_RULE,
-    NCC_MIN_COS,
     connected_components,
     decide_links,
     flip_cos,
@@ -419,17 +418,15 @@ def main() -> None:
 
     print("[4/5] đặc trưng ResNet-50 (ảnh gốc và ảnh lật) ...")
     f, ff = embed(root, ok["path"].tolist(), out / "cache" / "resnet50_feats.npz")
-    cand = (pd.concat([ph[["i", "j"]], knn_pairs(f, ff, NCC_MIN_COS, k=args.knn)])
+    # mọi láng giềng trong top-k đều là ứng viên, không đặt mức sàn cosine (xem wastenet.data.dedup)
+    cand = (pd.concat([ph[["i", "j"]], knn_pairs(f, ff, -1.0, k=args.knn)])
             .drop_duplicates().sort_values(["i", "j"], ignore_index=True))
     ci, cj = cand["i"].to_numpy(), cand["j"].to_numpy()
     cand["cos"] = flip_cos(ci, cj, f, ff).round(4)
     cand["phash"] = flip_phash(ci, cj, h, hf)
-    cand["ncc"] = np.nan
-    need = (cand["cos"] >= NCC_MIN_COS).to_numpy()
-    print(f"    khớp điểm ảnh (NCC) cho {int(need.sum())} cặp ...")
+    print(f"    khớp điểm ảnh (NCC) cho {len(cand)} cặp ứng viên (khoảng 20 phút với 8 tiến trình) ...")
     paths = ok["path"].to_numpy()
-    cand.loc[need, "ncc"] = ncc_scores(root, list(zip(paths[ci[need]], paths[cj[need]], strict=True)),
-                                       args.workers).round(4)
+    cand["ncc"] = ncc_scores(root, list(zip(paths[ci], paths[cj], strict=True)), args.workers).round(4)
     # Nền của từng ảnh (xem wastenet.data.dedup): cosine tới láng giềng thứ BG_RANK, trung vị NCC tới các
     # láng giềng hạng BG_NCC_RANKS (chỉ cần cho ảnh có cặp NCC vượt ngưỡng).
     n_img = len(ok)
@@ -447,7 +444,8 @@ def main() -> None:
     cand["bg_ncc"] = np.fmax(bg_ncc_img[ci], bg_ncc_img[cj]).round(4)
     cand["cos_margin"] = (cand["cos"] - cand["bg_cos"]).round(4)
     cand["ncc_margin"] = (cand["ncc"] - cand["bg_ncc"]).round(4)
-    cand["link"], cand["evidence"] = decide_links(cand["cos"], cand["ncc"], cand["bg_cos"], cand["bg_ncc"])
+    cand["link"], cand["evidence"] = decide_links(cand["cos"], cand["ncc"], cand["bg_cos"], cand["bg_ncc"],
+                                                  cand["phash"])
     cand["cnn_alone"] = decide_links(cand["cos"], np.nan, cand["bg_cos"], np.nan)[0]
     cand = describe_pairs(ok, cand)
     links = cand[cand["link"]].reset_index(drop=True)
@@ -577,6 +575,7 @@ def main() -> None:
         "relabel_pairs": mstats.get("relabel_pairs", []),
     }
     summary["dup_rule"] = LINK_RULE
+    summary["candidate_pairs"] = len(cand)
     summary["dup_clusters"] = {k: int(v) for k, v in cl_stats.items()}
     if len(probe):
         probe_acc = (probe["pred"] == probe["label"]).groupby(probe["domain"]).mean().round(4).to_dict()
@@ -606,9 +605,10 @@ def main() -> None:
         "## 3. Ảnh trùng và gần trùng",
         "",
         f"Quy tắc nối hai ảnh: **{LINK_RULE}**. Cặp ứng viên: pHash <= {args.phash_dist} (gồm ảnh lật) và "
-        f"{args.knn} láng giềng gần nhất theo cosine ResNet-50 (>= {NCC_MIN_COS}). Ảnh nối với nhau, trực tiếp "
-        "hoặc qua ảnh khác, tạo thành một cụm; khi chia dữ liệu, cả cụm phải nằm chung một tập. Ngưỡng được "
-        "chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (giải thích chi tiết trong `src/wastenet/data/dedup.py`).",
+        f"{args.knn} láng giềng gần nhất theo cosine ResNet-50, tổng cộng {len(cand)} cặp; khớp điểm ảnh được tính "
+        "cho tất cả. Ảnh nối với nhau, trực tiếp hoặc qua ảnh khác, tạo thành một cụm; khi chia dữ liệu, cả cụm "
+        "phải nằm chung một tập. Ngưỡng được chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (giải thích chi tiết "
+        "trong `src/wastenet/data/dedup.py`).",
         "",
         md_table(pd.DataFrame(list(cl_stats.items()), columns=["chỉ số", "giá trị"])),
         "",
