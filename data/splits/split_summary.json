@@ -6,43 +6,44 @@
     0.15
   ],
   "manifest_md5": "46d5bd5439ab579a5ec8af4735aa52d9",
-  "links_md5": "74bd7a0eb6a1077699711ad04e00ce95",
-  "split_md5": "e6929ebdc5e259e9f62e1c4a550d1c2c",
+  "links_md5": "5144ca61837083aff3f4df0fff2dd573",
+  "review_md5": "bbbbbab7ac53bf1839edf27c34249eb8",
+  "split_md5": "e7eacc2d85995dc78eccf056a0f49476",
   "images": 10448,
   "split_counts": {
-    "train": 8055,
-    "val": 1176,
-    "test": 1169,
-    "excluded": 48
+    "train": 8048,
+    "val": 1178,
+    "test": 1170,
+    "excluded": 52
   },
   "excluded_reasons": {
-    "label_conflict": 35,
-    "near_duplicate_of_eval": 13
+    "label_conflict": 42,
+    "near_duplicate_of_eval": 10
   },
   "core_split_counts": {
-    "train": 5587,
-    "val": 1176,
-    "test": 1169
+    "train": 5589,
+    "val": 1178,
+    "test": 1170
   },
   "per_domain": {
     "default": {
-      "train": 2858,
-      "val": 602,
+      "train": 2860,
+      "val": 604,
       "test": 597
     },
     "external": {
-      "train": 2105
+      "train": 2095
     },
     "real_world": {
       "train": 2729,
       "val": 574,
-      "test": 572
+      "test": 573
     },
     "restored": {
       "train": 32
     },
     "stylized": {
-      "train": 150
+      "train": 151
     },
     "worn": {
       "train": 181
@@ -55,7 +56,7 @@
       "test": 41
     },
     "aluminum_food_cans": {
-      "train": 195,
+      "train": 194,
       "val": 23,
       "test": 23
     },
@@ -65,12 +66,12 @@
       "test": 50
     },
     "cardboard_boxes": {
-      "train": 269,
+      "train": 266,
       "val": 30,
       "test": 30
     },
     "cardboard_packaging": {
-      "train": 276,
+      "train": 273,
       "val": 28,
       "test": 28
     },
@@ -80,7 +81,7 @@
       "test": 12
     },
     "coffee_grounds": {
-      "train": 215,
+      "train": 216,
       "val": 40,
       "test": 39
     },
@@ -90,19 +91,19 @@
       "test": 47
     },
     "eggshells": {
-      "train": 243,
+      "train": 246,
       "val": 45,
       "test": 45
     },
     "food_waste": {
-      "train": 283,
+      "train": 282,
       "val": 36,
       "test": 35
     },
     "glass_beverage_bottles": {
       "train": 242,
-      "val": 45,
-      "test": 44
+      "val": 46,
+      "test": 46
     },
     "glass_cosmetic_containers": {
       "train": 235,
@@ -110,7 +111,7 @@
       "test": 43
     },
     "glass_food_jars": {
-      "train": 230,
+      "train": 232,
       "val": 47,
       "test": 47
     },
@@ -125,17 +126,17 @@
       "test": 33
     },
     "office_paper": {
-      "train": 293,
+      "train": 294,
       "val": 26,
       "test": 25
     },
     "paper_cups": {
-      "train": 293,
+      "train": 289,
       "val": 43,
       "test": 43
     },
     "plastic_cup_lids": {
-      "train": 251,
+      "train": 248,
       "val": 43,
       "test": 43
     },
@@ -145,12 +146,12 @@
       "test": 46
     },
     "plastic_food_containers": {
-      "train": 323,
+      "train": 322,
       "val": 39,
       "test": 39
     },
     "plastic_shopping_bags": {
-      "train": 238,
+      "train": 237,
       "val": 41,
       "test": 40
     },
@@ -165,12 +166,12 @@
       "test": 44
     },
     "plastic_trash_bags": {
-      "train": 235,
+      "train": 234,
       "val": 37,
       "test": 37
     },
     "plastic_water_bottles": {
-      "train": 278,
+      "train": 279,
       "val": 47,
       "test": 47
     },
@@ -180,17 +181,17 @@
       "test": 63
     },
     "steel_food_cans": {
-      "train": 193,
+      "train": 192,
       "val": 24,
-      "test": 24
+      "test": 23
     },
     "styrofoam_cups": {
-      "train": 215,
-      "val": 37,
+      "train": 218,
+      "val": 38,
       "test": 37
     },
     "styrofoam_food_containers": {
-      "train": 248,
+      "train": 249,
       "val": 37,
       "test": 37
     },
@@ -202,7 +203,7 @@
   },
   "core_ratio_range": {
     "train": [
-      0.7007,
+      0.6993,
       0.7176
     ],
     "val": [
@@ -211,14 +212,21 @@
     ],
     "test": [
       0.1412,
-      0.1496
+      0.1503
     ]
   },
   "min_eval_per_class": {
     "val": 12,
     "test": 12
   },
-  "clusters": 9825,
-  "multi_image_clusters": 426,
-  "residual_cross_split_pairs": 45
+  "clusters": 9691,
+  "multi_image_clusters": 494,
+  "cross_label": {
+    "pairs": 52,
+    "conflict": 23,
+    "ok": 29,
+    "pending": 0,
+    "stale_review_rows": 0
+  },
+  "residual_cross_split_pairs": 72
 }

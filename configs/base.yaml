@@ -10,7 +10,7 @@ paths:
 data:
   # MD5 của data/splits/split.csv. Train và đánh giá từ chối chạy nếu file chia dữ liệu khác,
   # để mọi lần chạy dùng đúng một cách chia.
-  split_md5: e6929ebdc5e259e9f62e1c4a550d1c2c
+  split_md5: e7eacc2d85995dc78eccf056a0f49476
   use_extras: true        # thêm ảnh train-only (external, stylized, worn, restored) vào tập train
   image_size: 224
   short_side: 256
