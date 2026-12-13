@@ -52,6 +52,9 @@ def test_train_then_evaluate(tmp_path):
         assert (out / f).exists(), f
     assert not list(out.glob("*.tmp"))
     assert summary["epochs_run"] == 2 and len(pd.read_csv(out / "history.csv")) == 2
+    with pytest.raises(FileNotFoundError, match="--data-root"):
+        evaluate_run(out, "test", device="cpu", num_workers=0, data_root=tmp_path / "nope")
+    assert not already_evaluated(out, "test")
     m = evaluate_run(out, "test", device="cpu", num_workers=0)
     assert m["n"] == 30 and 0.0 <= m["accuracy"] <= 1.0 and "ece_calibrated" in m
     assert already_evaluated(out, "test") and not already_evaluated(tmp_path / "nope", "test")

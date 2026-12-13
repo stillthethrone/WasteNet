@@ -55,6 +55,16 @@ def resolve_path(p: str | Path, base: Path) -> Path:
     return p if p.is_absolute() or p.exists() else base / p
 
 
+def data_root_for(cfg: dict, data_root: str | Path | None = None) -> Path:
+    """Thư mục ảnh: data_root nếu có, không thì paths.data_root trong config.yaml của lần chạy."""
+    root = Path(data_root or cfg["paths"]["data_root"])
+    if not root.is_dir():
+        raise FileNotFoundError(
+            f"Không thấy thư mục ảnh {root}. Lần chạy train trên Kaggle ghi đường dẫn Kaggle vào config.yaml; "
+            "ở máy này hãy chỉ rõ thư mục ảnh, ví dụ --data-root data/raw/waste30-clean.")
+    return root
+
+
 def check_split_md5(split_csv: Path, expected: str | None) -> str:
     actual = md5_file(split_csv)
     if expected and actual != expected:
@@ -124,7 +134,7 @@ def evaluate_run(run_dir: str | Path, split: str, device: str = "auto", tta_hfli
     run_dir = Path(run_dir)
     dev = get_device(device)
     cfg, model = load_model(run_dir, dev)
-    root = Path(data_root or cfg["paths"]["data_root"])
+    root = data_root_for(cfg, data_root)
     split_path = Path(split_csv or cfg["paths"]["split_csv"])
     split_md5 = check_split_md5(split_path, cfg["data"].get("split_md5"))
     df = read_split(split_path, split, use_extras=False)

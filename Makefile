@@ -35,7 +35,7 @@ train:
 	$(PY) tools/train.py --config configs/runs/$(RUN).yaml --seed $(SEED)
 
 eval-val:
-	$(PY) tools/evaluate.py --split val --run outputs/$(RUN)/seed*
+	$(PY) tools/evaluate.py --split val --data-root $(DATA) --run outputs/$(RUN)/seed*
 
 benchmark:
 	$(PY) tools/benchmark.py --configs configs/runs/P.yaml configs/runs/A.yaml configs/runs/B1.yaml \
