@@ -47,7 +47,8 @@ def test_train_then_evaluate(tmp_path):
         "train.batch_size=16", "schedule.epochs=2", "schedule.warmup_epochs=1", "eval.batch_size=64"])
     out = tmp_path / "run"
     summary = train(cfg, out)
-    for f in ("best.pt", "last.pt", "history.csv", "config.yaml", "env.json", "calibration.json", "summary.json"):
+    for f in ("best.pt", "last.pt", "history.csv", "config.yaml", "env.json", "calibration.json", "summary.json",
+              "eval/val_metrics.json", "eval/val_predictions.csv"):
         assert (out / f).exists(), f
     assert not list(out.glob("*.tmp"))
     assert summary["epochs_run"] == 2 and len(pd.read_csv(out / "history.csv")) == 2

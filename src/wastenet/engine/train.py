@@ -225,6 +225,8 @@ def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int |
     (out / "eval").mkdir(exist_ok=True)
     np.save(out / "eval" / "val_logits.npy", val_logits.astype(np.float32))
     predictions_frame(val_df, val_logits).to_csv(out / "eval" / "val_predictions.csv", index=False)
+    # Cùng bộ file với tools/evaluate.py --split val, để tools/compare.py --split val dùng được ngay sau khi train.
+    (out / "eval" / "val_metrics.json").write_text(json.dumps(scalars, indent=2, ensure_ascii=False))
     summary = {"best_epoch": best_epoch, "best_val_macro_f1": best, "epochs_run": len(history),
                "params": n_params, "val": scalars}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
