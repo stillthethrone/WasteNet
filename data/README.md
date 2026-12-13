@@ -44,24 +44,30 @@ Thư mục `data/raw/` không đưa vào git. Mọi thứ ở `data/splits/` đ�
 1. **`group_id` không dùng được để gom ảnh trùng.** Mỗi ảnh có một `group_id` riêng (10.448 nhóm, mỗi nhóm
    1 ảnh), trong khi bộ dữ liệu vẫn còn nhiều ảnh gần trùng.
    → Tự gom cụm ảnh trùng (mục 4).
-2. **Còn nhiều ảnh gần trùng.** Có 755 cặp nối (1.049 ảnh, 426 cụm, cụm lớn nhất 17 ảnh):
-   * 166 cụm vắt qua cả `default` lẫn `real_world`;
-   * 34 cụm nối ảnh core với ảnh train-only;
-   * 380 cặp chỉ phát hiện được nhờ khớp điểm ảnh, CNN một mình sẽ bỏ sót.
+2. **Còn nhiều ảnh gần trùng.** Có 939 cặp nối (1.251 ảnh, 494 cụm, cụm lớn nhất 22 ảnh):
+   * 191 cụm vắt qua cả `default` lẫn `real_world`;
+   * 47 cụm nối ảnh core với ảnh train-only;
+   * 564 cặp chỉ phát hiện được nhờ khớp điểm ảnh, CNN một mình sẽ bỏ sót.
 
    Dạng hay gặp nhất là cùng một ảnh stock bị cắt khác khung, thêm thanh watermark (alamy, shutterstock,
-   dreamstime), thêm viền đen, lật ngang, hoặc là cùng mẫu sản phẩm đổi màu.
+   dreamstime), thêm viền đen, lật ngang, bị ghép vào ảnh khác (ảnh pin, collage), hoặc là cùng mẫu sản phẩm
+   đổi màu.
    → Cả cụm luôn nằm chung một tập.
-3. **Cùng một ảnh gốc nhưng khác nhãn.** Có 21 cặp như vậy, ví dụ cốc trắng vừa là `paper_cups` vừa là
-   `styrofoam_cups`, hộp vừa là `cardboard_boxes` vừa là `cardboard_packaging`, lon vừa là `aluminum_food_cans`
-   vừa là `steel_food_cans`.
-   → 35 ảnh liên quan bị loại khỏi mọi tập (`reason = label_conflict`).
-4. **Nhãn đáng ngờ.** Linear probe trên đặc trưng ResNet-50 ImageNet (out-of-fold, accuracy 0,826) gắn cờ
-   25 ảnh, danh sách ở `reports/data_audit/label_suspects.csv`. Ví dụ:
+3. **Cặp ảnh trùng mang hai nhãn khác nhau.** Có 52 cặp nối như vậy (44 nhờ khớp điểm ảnh, 8 chỉ nhờ CNN).
+   Không tự quyết được, vì khớp điểm ảnh trên sản phẩm trơn (cốc trắng, lọ thủy tinh) vẫn cao giữa hai ảnh
+   khác nhau, nên từng cặp được xem tay; kết luận ở `data/splits/cross_label_review.csv`:
+   * 23 cặp là cùng một ảnh mang hai nhãn (`conflict`), ví dụ lon vừa là `aluminum_food_cans` vừa là
+     `steel_food_cans`, hộp vừa là `cardboard_boxes` vừa là `cardboard_packaging`.
+     → 42 ảnh liên quan bị loại khỏi mọi tập (`reason = label_conflict`).
+   * 29 cặp là hai vật thể khác nhau chỉ trông giống nhau (`ok`), ví dụ cốc giấy và cốc xốp, chai và lọ thủy
+     tinh. → Giữ cả hai (vẫn chung cụm).
+
+   Cặp khác nhãn chưa được xem, hoặc có nhãn đã đổi so với lúc xem, bị loại cho chắc
+   (`reason = label_conflict_unreviewed`).
+4. **Nhãn đáng ngờ.** Linear probe trên đặc trưng ResNet-50 ImageNet (out-of-fold, accuracy 0,824) gắn cờ
+   21 ảnh, danh sách ở `reports/data_audit/label_suspects.csv`. Ví dụ:
    * ảnh bìa sách *Clothing of the World* mang nhãn `clothing`;
-   * hộp giấy kraft đựng súp có nắp mang nhãn `plastic_cup_lids`;
-   * cốc xốp mang nhãn `styrofoam_food_containers`;
-   * túi giấy đựng trà mang nhãn `tea_bags`.
+   * chồng cốc giấy kraft đựng súp có nắp mang nhãn `plastic_cup_lids`.
 
    → **Không tự sửa nhãn.** Giữ nguyên để kết quả so sánh được với bộ gốc, và ghi lại như một giới hạn.
 5. **67 ảnh đã được đổi nhãn so với thư mục gốc.** Nhiều nhất là `aluminum_food_cans → aluminum_soda_cans`
@@ -75,12 +81,16 @@ Thư mục `data/raw/` không đưa vào git. Mọi thứ ở `data/splits/` đ�
    dùng RealWaste làm tập test ngoài được.
 9. **9 ảnh gần như trơn** (độ lệch chuẩn mức xám < 8). Đã xem, đều là ảnh sản phẩm trắng trên nền trắng hợp lệ,
    nên giữ lại.
+10. **131 ảnh `external` có ICC profile nhúng** (Display P3, Adobe RGB, ...). Loader bỏ qua profile và coi mọi
+    ảnh là sRGB, nên các ảnh này lệch màu nhẹ. Đây đều là ảnh train-only, nên không ảnh hưởng val/test.
 
 ## 4. Gom cụm ảnh trùng (`src/wastenet/data/dedup.py`)
 
-Hai ảnh được nối nếu thuộc một trong hai trường hợp:
-* **Cùng ảnh gốc.** Khớp điểm ảnh NCC ≥ 0,92 và nổi bật so với "nền" ít nhất 0,08 (với cosine ≥ 0,80),
-  hoặc NCC ≥ 0,97 (với cosine ≥ 0,85).
+Mọi cặp ứng viên đều được khớp điểm ảnh (125.256 cặp: pHash ≤ 10, hoặc nằm trong 15 láng giềng CNN gần nhất),
+không đặt mức sàn cosine: ảnh ghép (ảnh pin, collage) có cosine với ảnh gốc thấp tới 0,43, và mức sàn 0,80
+trước đây đã bỏ sót các bản sao loại này. Hai ảnh được nối nếu thuộc một trong hai trường hợp:
+* **Cùng ảnh gốc.** Khớp điểm ảnh NCC ≥ 0,92 và nổi bật so với "nền" ít nhất 0,08. Với cặp có cosine < 0,70
+  (nội dung tổng thể đã khác nhiều) mà pHash > 8, mức nổi bật phải từ 0,30. Hoặc NCC ≥ 0,97 với cosine ≥ 0,85.
 * **Rất giống nhau.** Cosine đặc trưng ResNet-50 ≥ 0,92 và hơn nền ít nhất 0,06, hoặc cosine ≥ 0,97.
 
 Cách tính các thành phần:
@@ -92,31 +102,35 @@ Lý do phải chuẩn hoá theo nền: ảnh sản phẩm trơn (cốc xốp tr�
 dù là ảnh khác nhau. Nếu dùng ngưỡng tuyệt đối, chúng bị nối thành chuỗi cụm 40–89 ảnh. Mọi ngưỡng đều được
 chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (`reports/data_audit/sheets/`).
 
-**Giới hạn đã biết:** vẫn còn 45 cặp nghi trùng nằm ở hai tập khác nhau (`data/splits/residual_pairs.csv`),
-gần như toàn là ảnh sản phẩm trơn (cốc xốp, giày, hộp carton), loại ảnh mà không phương pháp tự động nào phân
-biệt chắc chắn được.
+**Giới hạn đã biết:** vẫn còn 72 cặp nghi trùng nằm ở hai tập khác nhau (`data/splits/residual_pairs.csv`),
+đều là cặp cùng nhãn của sản phẩm trơn (cốc xốp, giày, lọ thủy tinh, hộp carton, cốc giấy), loại ảnh mà không
+phương pháp tự động nào phân biệt chắc chắn được.
 
 ## 5. Chia dữ liệu (`tools/make_splits.py`, chi tiết: `data/splits/SPLIT.md`)
 
 * **Chỉ ảnh core vào val/test**, chia 70/15/15, phân tầng theo (lớp × miền), giữ nguyên cụm, seed 42. Cụm lớn
   được xếp trước.
-* **Ảnh train-only vào train**, trừ 13 ảnh trùng với ảnh val/test (`reason = near_duplicate_of_eval`).
-* **Kết quả**:
+* **Ảnh train-only vào train**, trừ 10 ảnh trùng với ảnh val/test (`reason = near_duplicate_of_eval`).
+* **Kết quả** (loại 42 ảnh mâu thuẫn nhãn và 10 ảnh trùng với val/test):
 
 | tập | train | val | test | loại |
 |---|---|---|---|---|
-| số ảnh | 8.055 | 1.176 | 1.169 | 48 |
+| số ảnh | 8.048 | 1.178 | 1.170 | 52 |
 
 * Tỉ lệ test theo từng lớp nằm trong khoảng 14,1–15,0%.
-* Train, đánh giá và notebook Kaggle đều kiểm tra MD5 của `split.csv` (`e6929ebdc5e259e9f62e1c4a550d1c2c`,
+* Train, đánh giá và notebook Kaggle đều kiểm tra MD5 của `split.csv` (`e7eacc2d85995dc78eccf056a0f49476`,
   ghi trong `configs/base.yaml`) và từ chối chạy nếu file khác.
 
 Sinh lại toàn bộ:
 
 ```bash
-make audit    # ~3 phút trên Mac M-series: kiểm tra dữ liệu, ghi data/splits/dup_links.csv
-make splits   # tạo data/splits/split.csv, SPLIT.md, split_summary.json
+make audit    # ~20 phút trên Mac M-series (8 tiến trình, lần đầu lâu hơn vì phải trích đặc trưng ResNet-50)
+make splits   # tạo data/splits/split.csv, SPLIT.md, split_summary.json, residual_pairs.csv
 ```
+
+Nếu audit báo còn cặp khác nhãn chưa xem (`reports/data_audit/cross_label_pairs.csv`, ảnh ghép
+`reports/data_audit/sheets/cross_label_pairs.png`), xem từng cặp và ghi kết luận vào
+`data/splits/cross_label_review.csv` trước khi chạy `make splits`.
 
 Nếu sinh lại cho ra MD5 khác (đổi dữ liệu hay đổi quy tắc), phải cập nhật `data.split_md5` và train lại
 **mọi** lần chạy.
