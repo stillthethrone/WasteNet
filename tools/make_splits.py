@@ -78,7 +78,8 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     out_csv = args.out / "split.csv"
-    df.to_csv(out_csv, index=False)
+    # Luôn xuống dòng bằng LF: mặc định của pandas là os.linesep (CRLF trên Windows), làm MD5 khác theo máy.
+    df.to_csv(out_csv, index=False, lineterminator="\n")
     summary = {"seed": args.seed, "ratios": list(args.ratios), "manifest_md5": md5(args.root / "manifest.csv"),
                "links_md5": md5(args.links), "split_md5": md5(out_csv), **summarize(df)}
     if args.candidates.exists():
