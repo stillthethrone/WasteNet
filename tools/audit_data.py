@@ -5,7 +5,8 @@ Các bước:
   2. Từng ảnh: đọc được không, định dạng, chế độ màu, kích thước, kênh trong suốt, ảnh gần như trơn.
   3. Trùng lặp: trùng byte, trùng điểm ảnh; gần trùng theo pHash, cosine đặc trưng ResNet-50 và khớp
      điểm ảnh NCC (đều xét ảnh lật ngang, xem wastenet.data.dedup); gom cụm và đối chiếu với group_id.
-     Danh sách cặp trùng được ghi ra data/splits/dup_links.csv cho tools/make_splits.py.
+     Danh sách cặp trùng được ghi ra data/splits/dup_links.csv cho tools/make_splits.py. Các cặp nối
+     khác nhãn được liệt kê kèm kết luận xem tay hiện có (data/splits/cross_label_review.csv).
   4. Nhãn: ảnh bị đổi nhãn so với thư mục gốc; linear probe out-of-fold trên đặc trưng ResNet-50
      (ImageNet) để tìm ảnh có nhãn đáng ngờ.
   5. Phân bố lớp và cỡ val/test dự kiến; giấy phép.
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import warnings
 from collections import Counter
@@ -46,6 +48,7 @@ from wastenet.data.dedup import (
     phash_int,
 )
 from wastenet.data.io import has_transparency, load_image, to_rgb
+from wastenet.data.splits import load_review, review_cross_label, stale_review_rows
 from wastenet.utils import md_table
 
 REQUIRED_COLUMNS = ["path", "label", "domain", "group_id", "split_policy", "source", "license_note"]
@@ -152,6 +155,15 @@ def check_manifest(root: Path, df: pd.DataFrame) -> tuple[list[dict], dict]:
 
 
 # ----------------------------------------------------------------------------- 2. từng ảnh
+def _icc_description(icc: bytes) -> str:
+    try:
+        from PIL import ImageCms
+
+        return ImageCms.getProfileDescription(ImageCms.ImageCmsProfile(io.BytesIO(icc))).strip()
+    except Exception:  # noqa: BLE001 - profile hỏng chỉ là thông tin, không phải lỗi đọc ảnh
+        return "?"
+
+
 def scan_one(args: tuple[str, str]) -> dict:
     root, rel = args
     path = Path(root) / rel
@@ -169,7 +181,9 @@ def scan_one(args: tuple[str, str]) -> dict:
                 rec["mode"] = im.mode
                 rec["width"], rec["height"] = im.size
                 rec["n_frames"] = getattr(im, "n_frames", 1)
-                rec["icc"] = "icc_profile" in im.info
+                icc = im.info.get("icc_profile")
+                rec["icc"] = bool(icc)
+                rec["icc_desc"] = _icc_description(icc) if icc else ""
                 rec["exif_orientation"] = int(im.getexif().get(0x0112, 1) or 1)
                 im.load()
                 rec["transparent"] = has_transparency(im)
@@ -362,9 +376,12 @@ def main() -> None:
     ap.add_argument("--knn", type=int, default=15, help="số láng giềng CNN lấy làm cặp ứng viên cho mỗi ảnh")
     ap.add_argument("--links-out", type=Path, default=Path("data/splits/dup_links.csv"),
                     help="nơi ghi danh sách cặp trùng cho tools/make_splits.py")
+    ap.add_argument("--review", type=Path, default=Path("data/splits/cross_label_review.csv"),
+                    help="kết luận xem tay cho các cặp nối khác nhãn (để báo cáo cặp nào còn chưa xem)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     root, out = args.root, args.out
+    review = load_review(args.review)  # kiểm tra định dạng ngay, trước các bước chạy lâu
     (out / "sheets").mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(args.seed)
 
@@ -398,6 +415,16 @@ def main() -> None:
     small = df[(df[["width", "height"]].min(axis=1)) < 128]
     issues.append({"level": "WARN" if len(small) else "OK", "check": "small",
                    "message": f"{len(small)} ảnh có cạnh ngắn < 128 px", "count": len(small)})
+    n_warn = int((df["warnings"].fillna("") != "").sum())
+    issues.append({"level": "WARN" if n_warn else "OK", "check": "decoder_warnings", "count": n_warn,
+                   "message": f"{n_warn} ảnh có cảnh báo khi giải mã (PIL)"})
+    icc = df[df["icc"].fillna(False).astype(bool)]
+    if len(icc):
+        desc = ", ".join(f"{k}: {v}" for k, v in icc["icc_desc"].value_counts().head(8).items())
+        doms = ", ".join(f"{k}: {v}" for k, v in icc["domain"].value_counts().items())
+        issues.append({"level": "INFO", "check": "icc_profile", "count": len(icc),
+                       "message": f"{len(icc)} ảnh có ICC profile nhúng ({desc}); theo miền: {doms}. Loader "
+                       "bỏ qua profile (coi mọi ảnh là sRGB), nên ảnh Display P3/Adobe RGB lệch màu nhẹ"})
 
     print("[3/5] trùng lặp ...")
     ok = df[df["error"] == ""].reset_index(drop=True)
@@ -492,10 +519,29 @@ def main() -> None:
     issues.append({"level": "WARN" if n_mix else "OK", "check": "extra_leak", "count": n_mix,
                    "message": f"{n_mix} cụm nối ảnh train-only với ảnh core (ảnh train-only phải bỏ nếu ảnh core "
                    "cùng cụm vào val/test)"})
-    conflicts = links[pixel & ~links["same_label"]]
-    conflicts[link_cols].to_csv(out / "label_conflicts.csv", index=False)
-    issues.append({"level": "WARN" if len(conflicts) else "OK", "check": "label_conflict", "count": len(conflicts),
-                   "message": f"{len(conflicts)} cặp khớp điểm ảnh (cùng một ảnh gốc) nhưng khác nhãn"})
+    # Cặp nối khác nhãn: không tự quyết được "cùng ảnh, nhãn mâu thuẫn" hay "hai vật thể trông giống nhau"
+    # (NCC trên sản phẩm trơn vẫn cao giữa hai ảnh khác nhau), nên liệt kê kèm kết luận xem tay hiện có.
+    cross = review_cross_label(links, ok.set_index("path")["label"], review)
+    stale = stale_review_rows(cross, review)
+    scores = links[["path_a", "path_b", "cos", "ncc", "bg_ncc", "phash", "kind", "domain_a", "domain_b"]].copy()
+    swap = scores["path_a"].to_numpy() > scores["path_b"].to_numpy()
+    for x, y in (("path_a", "path_b"), ("domain_a", "domain_b")):
+        a, b = scores[x].to_numpy(copy=True), scores[y].to_numpy(copy=True)
+        scores[x], scores[y] = np.where(swap, b, a), np.where(swap, a, b)
+    cross = cross.merge(scores, on=["path_a", "path_b"], how="left", validate="one_to_one")
+    cross.to_csv(out / "cross_label_pairs.csv", index=False)
+    n_pending = int((cross["status"] != "reviewed").sum())
+    cross_stats = {"pairs": len(cross), "pixel": int((cross["evidence"] == "pixel").sum()),
+                   "content": int((cross["evidence"] == "content").sum()),
+                   "conflict": int((cross["verdict"] == "conflict").sum()),
+                   "ok": int((cross["verdict"] == "ok").sum()), "pending": n_pending,
+                   "stale_review_rows": len(stale)}
+    issues.append({"level": "WARN" if n_pending else "INFO", "check": "cross_label", "count": len(cross),
+                   "message": f"{len(cross)} cặp nối khác nhãn ({cross_stats['pixel']} nhờ khớp điểm ảnh, "
+                   f"{cross_stats['content']} chỉ nhờ CNN). Đã xem tay: {cross_stats['conflict']} conflict (cùng "
+                   f"ảnh, nhãn mâu thuẫn), {cross_stats['ok']} ok (hai vật thể khác nhau); chưa xem hoặc nhãn đã "
+                   f"đổi: {n_pending}. Kết luận ở `{args.review}`"
+                   + (f"; {len(stale)} dòng kết luận không còn ứng với cặp nào" if len(stale) else "")})
 
     sheets = out / "sheets"
     pair_sheet(links[pixel].sort_values("ncc_margin"), root, sheets / "dup_links_pixel_borderline.png",
@@ -509,8 +555,10 @@ def main() -> None:
                "KHONG noi, NCC cao nhat - kiem tra nguong co qua chat khong")
     pair_sheet(rest.sort_values("cos", ascending=False), root, sheets / "dup_nonlinks_cos.png", "cos", 24,
                "KHONG noi, cosine cao nhat - kiem tra nguong co qua chat khong")
-    pair_sheet(conflicts.sort_values("ncc", ascending=False), root, sheets / "label_conflicts.png", "ncc", 24,
-               "Cung anh goc nhung khac nhan")
+    pending_first = cross["status"].map({"unreviewed": 0, "label_changed": 1, "reviewed": 2})
+    pair_sheet(cross.assign(_order=pending_first).sort_values(["_order", "ncc"], ascending=[True, False]), root,
+               sheets / "cross_label_pairs.png", "ncc", 96,
+               "Cap noi khac nhan: xem tay, ghi ket luan vao data/splits/cross_label_review.csv")
     top_clusters = multi["dup_cluster"].value_counts().head(4).index
     contact_sheet([(r.path, f"{r.dup_cluster} {r.label[:12]}\n{r.domain[:10]}")
                    for c in top_clusters for r in multi[multi["dup_cluster"] == c].itertuples()][:48],
@@ -582,6 +630,7 @@ def main() -> None:
     summary["dup_rule"] = LINK_RULE
     summary["candidate_pairs"] = len(cand)
     summary["dup_clusters"] = {k: int(v) for k, v in cl_stats.items()}
+    summary["cross_label"] = cross_stats
     if len(probe):
         probe_acc = (probe["pred"] == probe["label"]).groupby(probe["domain"]).mean().round(4).to_dict()
         summary["linear_probe_oof_acc"] = {"all": round(float((probe["pred"] == probe["label"]).mean()), 4),
@@ -615,6 +664,12 @@ def main() -> None:
         "phải nằm chung một tập. Ngưỡng được chọn bằng cách xem ảnh ghép các cặp sát ngưỡng (giải thích chi tiết "
         "trong `src/wastenet/data/dedup.py`).",
         "",
+        "Lưu ý khi đọc số liệu: \"khớp điểm ảnh\" chủ yếu so đường viền, nên với sản phẩm trơn (cốc trắng, lọ thủy "
+        "tinh) hai ảnh khác nhau vẫn có thể được nối. Nối thừa chỉ làm cụm to hơn, không gây rò rỉ, nên các con số "
+        "dưới đây là số cặp được nối, không phải số ảnh chắc chắn trùng. Cặp nối khác nhãn được xem tay "
+        f"(`{args.review}`): {cross_stats['conflict']} cặp là cùng ảnh mang nhãn mâu thuẫn, {cross_stats['ok']} cặp "
+        f"là hai vật thể khác nhau, {n_pending} cặp chưa xem.",
+        "",
         md_table(pd.DataFrame(list(cl_stats.items()), columns=["chỉ số", "giá trị"])),
         "",
         md_table(ev_tbl),
@@ -622,7 +677,7 @@ def main() -> None:
         "Ảnh ghép để kiểm tra ngưỡng: `sheets/dup_links_pixel_borderline.png`, "
         "`sheets/dup_links_content_borderline.png`, `sheets/dup_links_pixel_lowcos.png`, "
         "`sheets/dup_nonlinks_ncc.png`, `sheets/dup_nonlinks_cos.png`, `sheets/dup_clusters_largest.png`, "
-        "`sheets/label_conflicts.png`. Danh sách: `dup_links.csv`, `dup_clusters.csv`, `label_conflicts.csv`, "
+        "`sheets/cross_label_pairs.png`. Danh sách: `dup_links.csv`, `dup_clusters.csv`, `cross_label_pairs.csv`, "
         "`pair_candidates.csv`.",
         "",
     ]
