@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 from PIL import Image
 
@@ -69,6 +70,29 @@ def test_split_md5_is_enforced(tmp_path):
         assert "MD5" in str(e)
     else:
         raise AssertionError("phải từ chối file chia dữ liệu khác MD5")
+
+
+def test_resume_refuses_a_different_config(tmp_path):
+    split = _fake_dataset(tmp_path / "data")
+
+    def cfg(*extra):
+        return load_config(ROOT / "configs/runs/smoke.yaml", [
+            f"paths.data_root={tmp_path / 'data'}", f"paths.split_csv={split}", "data.split_md5=null",
+            "data.image_size=32", "data.short_side=36", "data.num_workers=0", "train.device=cpu",
+            "train.batch_size=16", "schedule.epochs=1", "schedule.warmup_epochs=0", *extra])
+
+    out = tmp_path / "run"
+    train(cfg(), out)
+    # lr khác: không được "tiếp tục" lần chạy cũ (đã xong) rồi ghi kết quả cũ dưới cấu hình mới
+    with pytest.raises(RuntimeError, match="optim.lr"):
+        train(cfg("optim.lr=0.003"), out, resume=True)
+    assert load_config(out / "config.yaml")["optim"]["lr"] == pytest.approx(1e-3)
+    # mục không ảnh hưởng kết quả (batch đánh giá, đường dẫn) được phép khác
+    assert train(cfg("eval.batch_size=8"), out, resume=True)["epochs_run"] == 1
+    # mất last.pt nhưng còn best.pt: không lặng lẽ train lại từ đầu đè lên
+    (out / "last.pt").unlink()
+    with pytest.raises(RuntimeError, match="last.pt"):
+        train(cfg(), out, resume=True)
 
 
 def test_optimizer_groups_and_freeze():

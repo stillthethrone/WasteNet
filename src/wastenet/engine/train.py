@@ -50,6 +50,34 @@ def _set_rng_state(s: dict) -> None:
         torch.cuda.set_rng_state_all(s["cuda"])
 
 
+# Các mục cấu hình không ảnh hưởng tới kết quả train, nên được phép khác khi --resume (ví dụ train trên
+# Kaggle rồi tiếp tục ở máy khác).
+RESUME_FREE_KEYS = ("paths", "eval", "data.num_workers", "data.cache", "train.device")
+
+
+def _flatten(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(_flatten(v, f"{prefix}{k}."))
+        else:
+            out[f"{prefix}{k}"] = v
+    return out
+
+
+def run_signature(cfg: dict, max_steps: int | None = None) -> dict:
+    """Các mục cấu hình quyết định kết quả train; được lưu trong last.pt để kiểm tra khi --resume."""
+    sig = {k: v for k, v in _flatten(cfg).items()
+           if not any(k == f or k.startswith(f + ".") for f in RESUME_FREE_KEYS)}
+    sig["max_steps"] = max_steps
+    return sig
+
+
+def _signature_diff(old: dict, new: dict) -> list[str]:
+    return [f"{k}: {old.get(k)!r} -> {new.get(k)!r}"
+            for k in sorted(set(old) | set(new)) if old.get(k) != new.get(k)]
+
+
 def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int | None = None) -> dict:
     """Train theo cấu hình đã nạp. max_steps (chỉ để chạy thử) dừng mỗi epoch sau ngần ấy bước."""
     out = Path(out_dir)
@@ -60,6 +88,20 @@ def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int |
     device = get_device(tcfg.get("device", "auto"))
     use_amp = bool(tcfg.get("amp", True)) and device.type == "cuda"
     channels_last = bool(tcfg.get("channels_last", True)) and device.type == "cuda"
+
+    # Kiểm tra trước khi ghi bất cứ thứ gì vào thư mục lần chạy (config.yaml phải luôn khớp với checkpoint).
+    last_path, best_path = out / "last.pt", out / "best.pt"
+    signature = run_signature(cfg, max_steps)
+    ck = None
+    if resume and last_path.exists():
+        ck = torch.load(last_path, map_location="cpu", weights_only=False)
+        diff = _signature_diff(ck.get("signature", signature), signature)
+        if diff:
+            raise RuntimeError(f"{out}: cấu hình khác với lần chạy đang có nên không tiếp tục được "
+                               f"({'; '.join(diff[:8])}). Dùng --tag hoặc --out khác cho cấu hình mới.")
+    elif resume and best_path.exists():
+        raise RuntimeError(f"{out}: không có last.pt để tiếp tục nhưng đã có best.pt của một lần chạy khác; "
+                           "train lại từ đầu sẽ ghi đè lên nó. Dùng --out khác, hoặc tự xoá thư mục nếu chắc chắn.")
 
     root = Path(cfg["paths"]["data_root"])
     split_csv = Path(cfg["paths"]["split_csv"])
@@ -95,9 +137,7 @@ def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int |
     patience = tcfg.get("early_stop_patience")
 
     start_epoch, best, best_epoch, history = 0, -1.0, -1, []
-    last_path, best_path = out / "last.pt", out / "best.pt"
-    if resume and last_path.exists():
-        ck = torch.load(last_path, map_location="cpu", weights_only=False)
+    if ck is not None:
         model.load_state_dict(ck["model"])
         optimizer.load_state_dict(ck["optimizer"])
         scheduler.load_state_dict(ck["scheduler"])
@@ -156,7 +196,8 @@ def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int |
             torch.save({"model": model.state_dict(), "epoch": epoch, "val": row}, best_path)
         torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch,
-                    "best": best, "best_epoch": best_epoch, "history": history, "rng": _rng_state()}, last_path)
+                    "best": best, "best_epoch": best_epoch, "history": history, "rng": _rng_state(),
+                    "signature": signature}, last_path)
         pd.DataFrame(history).to_csv(out / "history.csv", index=False)
         print(f"epoch {epoch + 1:3d}/{epochs} | loss {row['train_loss']:.4f} acc {row['train_acc']:.4f} | "
               f"val loss {row['val_loss']:.4f} acc {row['val_acc']:.4f} F1 {row['val_macro_f1']:.4f}"
