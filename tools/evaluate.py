@@ -30,13 +30,20 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="cho phép đánh giá test lần nữa")
     args = ap.parse_args()
 
+    refused = []
     for run in args.run:
+        # Bỏ qua (không dừng) để các lần chạy khác trong cùng lệnh vẫn được đánh giá; báo lỗi ở cuối.
         if args.split == "test" and already_evaluated(run, "test") and not args.force:
-            sys.exit(f"{run}: tập test đã được đánh giá (xem eval_log.jsonl). Dùng --force nếu thật sự cần.")
+            print(f"{run}: bỏ qua, tập test đã được đánh giá (xem eval_log.jsonl).")
+            refused.append(str(run))
+            continue
         m = evaluate_run(run, args.split, device=args.device, tta_hflip=args.tta, data_root=args.data_root,
                          split_csv=args.split_csv, batch_size=args.batch_size, num_workers=args.num_workers)
         keys = ("accuracy", "macro_f1", "group_accuracy", "ece", "ece_calibrated")
         print(run, json.dumps({k: round(m[k], 4) for k in keys if k in m}))
+    if refused:
+        sys.exit(f"Từ chối đánh giá test lần hai cho {len(refused)} lần chạy: {', '.join(refused)}. "
+                 "Dùng --force nếu thật sự cần (và giải thích trong báo cáo).")
 
 
 if __name__ == "__main__":
