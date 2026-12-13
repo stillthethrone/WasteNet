@@ -47,7 +47,7 @@ WasteNet/
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"          # thêm ".[app]" nếu chạy demo
-make test                        # 42 test, khoảng 10 giây trên CPU
+make test                        # 43 test, khoảng 10 giây trên CPU
 ```
 
 Dữ liệu: xem [data/README.md](data/README.md). `data/splits/split.csv` đã có sẵn trong repo; **không cần chạy
@@ -68,24 +68,29 @@ lại** bước kiểm tra và chia dữ liệu.
    python tools/train.py --config configs/runs/D.yaml --seed 1
    ```
    Kết quả nằm ở `outputs/<run>/seed<k>/`: `best.pt`, `last.pt`, `history.csv`, `config.yaml`, `env.json`,
-   `calibration.json`, `eval/val_*`. Bị ngắt giữa chừng thì chạy lại với `--resume`.
+   `calibration.json`, `eval/val_*`. Bị ngắt giữa chừng thì chạy lại với `--resume`; train từ chối tiếp tục
+   nếu cấu hình khác với lần chạy đang có trong thư mục (cấu hình mới cần `--tag` hoặc `--out` riêng).
 3. **Phân tích trên val** (đánh giá lại, Grad-CAM, ma trận nhầm lẫn). Mọi quyết định chốt ở bước này.
 4. **Đánh giá test đúng một lần**, khi đã chốt hết:
    ```bash
-   python tools/evaluate.py --split test --run outputs/*/seed*
+   python tools/evaluate.py --split test --data-root data/raw/waste30-clean --run outputs/*/seed*
    ```
-   Lần thứ hai sẽ bị từ chối (cần `--force`). Mọi lần đánh giá đều ghi vào `eval_log.jsonl`.
+   Lần thứ hai sẽ bị từ chối (cần `--force`). Mọi lần đánh giá đều ghi vào `eval_log.jsonl`. `--data-root` cần
+   cho lần chạy train trên Kaggle, vì `config.yaml` của chúng ghi đường dẫn ảnh trên Kaggle.
 5. **So sánh và báo cáo:**
    ```bash
    python tools/compare.py --runs outputs/{P,A,B1,B,C,D,E} --baseline A --split test
+   python tools/compare.py --runs outputs/{B,C} --baseline B --split test     # riêng tác dụng của SE (C = B + SE)
    python tools/benchmark.py --configs configs/runs/{P,A,B1,B,C,D,E}.yaml --device cpu --threads 4
-   python tools/gradcam.py --runs outputs/A/seed0 outputs/D/seed0 --split test --only-wrong
+   python tools/gradcam.py --runs outputs/A/seed0 outputs/D/seed0 --split test --only-wrong \
+     --data-root data/raw/waste30-clean
    ```
-   `compare.py` báo cáo:
+   `compare.py` ghi `reports/compare_<split>_vs_<baseline>.md` (kèm hai file CSV) và báo cáo:
    * mean ± std qua 3 seed;
-   * McNemar và bootstrap ghép cặp theo cụm ảnh trùng (hiệu macro-F1, khoảng tin cậy 95%) so với A, cho từng
-     seed và cho ensemble 3 seed;
-   * p-value đã hiệu chỉnh Holm.
+   * McNemar và bootstrap ghép cặp theo cụm ảnh trùng (hiệu macro-F1, khoảng tin cậy 95%) so với baseline, cho
+     từng seed và cho ensemble 3 seed. So với A là hiệu cộng dồn (stem, SiLU, attention); muốn biết riêng SE
+     giúp bao nhiêu thì so C với B, vì C = B + SE;
+   * p-value đã hiệu chỉnh Holm cho các so sánh ensemble.
 6. **Demo:** `python app/app.py --run outputs/D/seed0`. Demo hiển thị top-5 lớp, nhóm rác theo luật kèm ghi
    chú, cảnh báo khi xác suất (đã hiệu chỉnh nhiệt độ) dưới ngưỡng, và Grad-CAM.
 
