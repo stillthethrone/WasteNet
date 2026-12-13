@@ -50,6 +50,8 @@ from wastenet.utils import md_table
 
 REQUIRED_COLUMNS = ["path", "label", "domain", "group_id", "split_policy", "source", "license_note"]
 RATIOS = (0.70, 0.15, 0.15)
+# Đổi model hoặc tiền xử lý của bước trích đặc trưng thì phải đổi nhãn này để cache cũ không bị dùng nhầm.
+EMBED_TAG = "resnet50/IMAGENET1K_V2/resize256-center224/l2norm/orig+hflip"
 
 
 # ----------------------------------------------------------------------------- 1. manifest
@@ -238,8 +240,11 @@ class _EmbedDataset:
 
 
 def embed(root: Path, paths: list[str], cache: Path, batch: int = 64) -> tuple[np.ndarray, np.ndarray]:
-    """Đặc trưng ResNet-50 (ImageNet, IMAGENET1K_V2) đã chuẩn hoá L2 của ảnh gốc và ảnh lật ngang."""
-    key = hashlib.md5("\n".join(paths).encode()).hexdigest()
+    """Đặc trưng ResNet-50 (ImageNet, IMAGENET1K_V2) đã chuẩn hoá L2 của ảnh gốc và ảnh lật ngang.
+
+    Khoá cache gồm EMBED_TAG và danh sách ảnh, nên đổi model, tiền xử lý hay dữ liệu đều tính lại.
+    """
+    key = hashlib.md5((EMBED_TAG + "\n" + "\n".join(paths)).encode()).hexdigest()
     if cache.exists():
         z = np.load(cache)
         if str(z["key"]) == key:
