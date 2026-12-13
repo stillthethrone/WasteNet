@@ -3,10 +3,13 @@
 * Bảng trung bình ± độ lệch chuẩn qua các seed: accuracy, macro-F1, accuracy theo 3 nhóm rác, ECE.
 * So với baseline, theo từng seed và theo ensemble các seed (trung bình xác suất):
   McNemar cho accuracy, bootstrap ghép cặp theo cụm ảnh trùng cho hiệu macro-F1.
-  p-value được hiệu chỉnh Holm cho nhiều phép so sánh.
+  p-value được hiệu chỉnh Holm cho các so sánh ensemble (các dòng theo từng seed không hiệu chỉnh).
 
   python tools/compare.py --runs outputs/P outputs/A outputs/B1 outputs/B outputs/C outputs/D --baseline A
-Yêu cầu: đã chạy tools/evaluate.py --split <split> cho mọi seed của mọi lần chạy.
+  python tools/compare.py --runs outputs/B outputs/C --baseline B    # riêng tác dụng của SE (C = B + SE)
+Kết quả: <out>/compare_<split>_vs_<baseline>{.md,_summary.csv,_tests.csv}.
+Yêu cầu: mọi seed của mọi lần chạy đã có eval/<split>_predictions.csv, _logits.npy, _metrics.json (train ghi sẵn
+cho val; test cần tools/evaluate.py --split test), trên cùng một file chia dữ liệu.
 """
 
 from __future__ import annotations
@@ -64,7 +67,15 @@ def main() -> None:
     runs = {k: v for k, v in runs.items() if v}
     if args.baseline not in runs:
         raise SystemExit(f"Không có kết quả {args.split} của baseline {args.baseline}")
-    ref_paths = next(iter(runs[args.baseline].values()))["pred"]["path"]
+    # Mọi lần chạy, mọi seed phải được đánh giá trên cùng danh sách ảnh, cùng thứ tự, cùng nhãn (ví dụ không
+    # trộn lần chạy dùng split.csv cũ với lần chạy dùng split.csv mới). Nếu không, McNemar và bootstrap ghép
+    # cặp sẽ so dự đoán của những ảnh khác nhau mà không báo lỗi.
+    ref = next(iter(runs[args.baseline].values()))["pred"]
+    for name, seeds in runs.items():
+        for seed, s in seeds.items():
+            if not (s["pred"]["path"].equals(ref["path"]) and s["pred"]["y_true"].equals(ref["y_true"])):
+                raise SystemExit(f"{name}/{seed}: danh sách ảnh {args.split} khác với {args.baseline} "
+                                 "(khác file chia dữ liệu?), không so sánh được.")
 
     rows = []
     for name, seeds in runs.items():
@@ -86,8 +97,6 @@ def main() -> None:
         return probs.argmax(1), first
 
     base_pred, base_df = ensemble(runs[args.baseline])
-    if not base_df["path"].equals(ref_paths):
-        raise ValueError("thứ tự ảnh không khớp")
     y = base_df["y_true"].to_numpy()
     groups = base_df["cluster"].to_numpy() if "cluster" in base_df else None
     comps = []
@@ -112,13 +121,16 @@ def main() -> None:
         comp.loc[ens, "mcnemar_p_holm"] = holm(comp.loc[ens, "mcnemar_p"].tolist())
         comp.loc[ens, "f1_boot_p_holm"] = holm(comp.loc[ens, "f1_boot_p"].tolist())
 
+    # Tên file có baseline, để các lần so sánh khác nhau (ví dụ C với A, và C với B để tách riêng tác dụng
+    # của SE) không ghi đè lên nhau.
+    stem = f"compare_{args.split}_vs_{args.baseline}"
     args.out.mkdir(parents=True, exist_ok=True)
-    table.to_csv(args.out / f"compare_{args.split}_summary.csv", index=False)
-    comp.to_csv(args.out / f"compare_{args.split}_tests.csv", index=False)
+    table.to_csv(args.out / f"{stem}_summary.csv", index=False)
+    comp.to_csv(args.out / f"{stem}_tests.csv", index=False)
     md = [f"# So sánh trên tập {args.split}", "", md_table(table), "",
           f"## So với {args.baseline} (b = {args.baseline} đúng, mô hình kia sai; c = ngược lại)", "",
           md_table(comp) if len(comp) else "(không có)"]
-    (args.out / f"compare_{args.split}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (args.out / f"{stem}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
 
 

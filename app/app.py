@@ -41,7 +41,9 @@ def build_demo(pred: Predictor):
         gr.Markdown("# WasteNet: phân loại rác sinh hoạt\nTải ảnh một món rác (một vật, nền đơn giản cho kết quả "
                     "tốt nhất).")
         with gr.Row():
-            inp = gr.Image(type="pil", label="Ảnh")
+            # RGBA: giữ kênh trong suốt để Predictor ghép lên nền trắng như lúc train (mặc định "RGB" của
+            # Gradio bỏ kênh alpha, làm lộ màu ẩn, thường là nền đen).
+            inp = gr.Image(type="pil", image_mode="RGBA", label="Ảnh")
             with gr.Column():
                 out_labels = gr.Label(num_top_classes=5, label="Top 5 lớp")
                 out_text = gr.Markdown()

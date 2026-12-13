@@ -9,8 +9,8 @@ description = "Ứng dụng CNN trong phân loại rác: ResNet-18 và CNN cải
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "torch>=2.1",
-    "torchvision>=0.16",
+    "torch>=2.3",           # torch.amp.GradScaler("cuda") có từ 2.3
+    "torchvision>=0.18",
     "numpy>=1.24",
     "pandas>=2.0",
     "pillow>=10.0",

@@ -1,0 +1,3 @@
+# Train và đánh giá so MD5 của data/splits/split.csv theo từng byte. Không cho git đổi xuống dòng
+# (core.autocrlf trên Windows sẽ đổi LF thành CRLF, làm MD5 khác và train từ chối chạy).
+data/splits/*.csv -text

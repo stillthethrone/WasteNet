@@ -72,3 +72,7 @@ def test_bootstrap_intervals():
     assert ci["ci_low"] < ci["value"] < ci["ci_high"]
     d = paired_bootstrap(y, pa, pb, acc, n_boot=500, groups=np.arange(600) // 3)
     assert d["ci_low"] < d["diff"] < d["ci_high"] and d["diff"] > 0 and d["p_value"] < 0.05
+    # không mẫu nào trái dấu: p nhỏ nhất là 2 / (n_boot + 1), không phải 0
+    assert d["p_value"] == pytest.approx(2 / 501)
+    same = paired_bootstrap(y, pa, pa, acc, n_boot=200)
+    assert same["diff"] == 0.0 and same["p_value"] == 1.0
