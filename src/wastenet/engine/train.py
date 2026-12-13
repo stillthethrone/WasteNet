@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -76,6 +77,13 @@ def run_signature(cfg: dict, max_steps: int | None = None) -> dict:
 def _signature_diff(old: dict, new: dict) -> list[str]:
     return [f"{k}: {old.get(k)!r} -> {new.get(k)!r}"
             for k in sorted(set(old) | set(new)) if old.get(k) != new.get(k)]
+
+
+def _atomic_save(obj: dict, path: Path) -> None:
+    """Ghi ra file tạm rồi đổi tên, để bị ngắt giữa lúc ghi cũng không làm hỏng checkpoint đang có."""
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
 
 
 def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int | None = None) -> dict:
@@ -193,11 +201,11 @@ def train(cfg: dict, out_dir: str | Path, resume: bool = False, max_steps: int |
         improved = row["val_macro_f1"] > best
         if improved:
             best, best_epoch = row["val_macro_f1"], epoch
-            torch.save({"model": model.state_dict(), "epoch": epoch, "val": row}, best_path)
-        torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                    "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch,
-                    "best": best, "best_epoch": best_epoch, "history": history, "rng": _rng_state(),
-                    "signature": signature}, last_path)
+            _atomic_save({"model": model.state_dict(), "epoch": epoch, "val": row}, best_path)
+        _atomic_save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                      "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch,
+                      "best": best, "best_epoch": best_epoch, "history": history, "rng": _rng_state(),
+                      "signature": signature}, last_path)
         pd.DataFrame(history).to_csv(out / "history.csv", index=False)
         print(f"epoch {epoch + 1:3d}/{epochs} | loss {row['train_loss']:.4f} acc {row['train_acc']:.4f} | "
               f"val loss {row['val_loss']:.4f} acc {row['val_acc']:.4f} F1 {row['val_macro_f1']:.4f}"

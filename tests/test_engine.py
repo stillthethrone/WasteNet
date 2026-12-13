@@ -49,6 +49,7 @@ def test_train_then_evaluate(tmp_path):
     summary = train(cfg, out)
     for f in ("best.pt", "last.pt", "history.csv", "config.yaml", "env.json", "calibration.json", "summary.json"):
         assert (out / f).exists(), f
+    assert not list(out.glob("*.tmp"))
     assert summary["epochs_run"] == 2 and len(pd.read_csv(out / "history.csv")) == 2
     m = evaluate_run(out, "test", device="cpu", num_workers=0)
     assert m["n"] == 30 and 0.0 <= m["accuracy"] <= 1.0 and "ece_calibrated" in m
