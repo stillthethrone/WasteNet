@@ -39,6 +39,8 @@ def main() -> None:
         df = pd.read_csv(first)
         if args.only_wrong:
             df = df[~df["correct"]]
+    elif args.only_wrong:
+        raise SystemExit(f"--only-wrong cần {first} (chạy tools/evaluate.py --split {args.split} trước)")
     else:
         split = pd.read_csv(preds[0].cfg["paths"]["split_csv"])
         df = split[split["split"] == args.split]
