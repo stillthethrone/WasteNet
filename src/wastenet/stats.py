@@ -58,7 +58,9 @@ def paired_bootstrap(y: np.ndarray, pred_a: np.ndarray, pred_b: np.ndarray,
                      alpha: float = 0.05, seed: int = 0, groups: np.ndarray | None = None) -> dict:
     """Khoảng tin cậy của hiệu metric(B) - metric(A) trên cùng các mẫu lấy lại.
 
-    p_value hai phía ước lượng bằng tỉ lệ mẫu có hiệu trái dấu với hiệu quan sát (nhân 2, chặn ở 1).
+    p_value hai phía ước lượng bằng tỉ lệ mẫu có hiệu trái dấu với hiệu quan sát, có hiệu chỉnh +1 cho
+    ước lượng Monte Carlo (Davison & Hinkley, 1997), nhân 2, chặn ở 1. Nhờ +1, p_value không bao giờ bằng 0:
+    nhỏ nhất là 2 / (n_boot + 1), nên báo cáo "p < ..." thay vì "p = 0" khi không mẫu nào trái dấu.
     """
     rng = np.random.default_rng(seed)
     diffs = np.empty(n_boot)
@@ -67,8 +69,6 @@ def paired_bootstrap(y: np.ndarray, pred_a: np.ndarray, pred_b: np.ndarray,
         diffs[k] = metric(y[idx], pred_b[idx]) - metric(y[idx], pred_a[idx])
     observed = metric(y, pred_b) - metric(y, pred_a)
     lo, hi = np.quantile(diffs, [alpha / 2, 1 - alpha / 2])
-    if observed >= 0:
-        p = 2 * (diffs <= 0).mean()
-    else:
-        p = 2 * (diffs >= 0).mean()
+    opposite = (diffs <= 0) if observed >= 0 else (diffs >= 0)
+    p = 2 * (opposite.sum() + 1) / (n_boot + 1)
     return {"diff": float(observed), "ci_low": float(lo), "ci_high": float(hi), "p_value": float(min(1.0, p))}
