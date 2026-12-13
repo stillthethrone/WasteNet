@@ -3,6 +3,7 @@
   python tools/gradcam.py --runs outputs/A/seed0 outputs/D/seed0 --split val --n 16 --out reports/gradcam_val.png
 Mặc định chọn ngẫu nhiên ảnh từ tập val (có thể chỉ lấy ảnh model đầu tiên đoán sai: --only-wrong).
 Lần chạy train trên Kaggle cần --data-root data/raw/waste30-clean (config.yaml ghi đường dẫn Kaggle).
+Cột đầu là đúng vùng cắt giữa mà model nhìn thấy, để so khớp với các cột Grad-CAM.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 from PIL import Image, ImageDraw
+from torchvision.transforms import v2
 
 from wastenet.classes import CLASSES
 from wastenet.data import load_image
@@ -51,13 +53,13 @@ def main() -> None:
     sheet = Image.new("RGB", (cols * cell, len(df) * (cell + cap)), "white")
     draw = ImageDraw.Draw(sheet)
     for r, row in enumerate(df.itertuples()):
-        img = load_image(root / row.path)
+        img = load_image(root / row.path, preds[0].short_side)
         y = r * (cell + cap)
-        sheet.paste(img.resize((cell, cell)), (0, y))
+        sheet.paste(v2.CenterCrop(preds[0].image_size)(img).resize((cell, cell)), (0, y))
         draw.text((2, y + cell + 2), f"that: {row.label}"[:36], fill="black")
         for c, (run, p) in enumerate(zip(args.runs, preds, strict=True), start=1):
             res = p.predict(img, top_k=1)["top"][0]
-            sheet.paste(p.gradcam(img, CLASSES.index(res["class"])), (c * cell, y))
+            sheet.paste(p.gradcam(img, CLASSES.index(res["class"])).resize((cell, cell)), (c * cell, y))
             ok = "dung" if res["class"] == row.label else "SAI"
             draw.text((c * cell + 2, y + cell + 2), f"{run.parent.name}: {res['class'][:18]} {res['prob']:.2f}",
                       fill="black")
